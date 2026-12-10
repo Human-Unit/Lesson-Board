@@ -17,3 +17,7 @@ A realtime collaborative mathematics whiteboard for online teaching.
 This repository currently contains the v12 UI enhancement files and a manifest of the exact Vercel source-file references. The older application modules have not yet been imported in full. Do not treat this checkout as a standalone build until the source recovery is complete.
 
 The production deployment includes those existing modules unchanged. The application uses browser-local persistence; the WebSocket server keeps temporary state. Anyone with the public board link can edit. Do not place private student information on the board.
+
+## v13 keyboard fix
+
+Canvas shortcuts are layout-independent. Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y redoes. Native undo remains available in text editors. Test with `node --experimental-default-type=module tests/keyboard.test.mjs`.
