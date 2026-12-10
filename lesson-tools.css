@@ -27,3 +27,5 @@ body[data-composer=dock] #panel:not(.settings-in-dialog){visibility:hidden;point
 .history-confirm{padding:8px 0}.history-confirm p{margin:0 0 5px}
 #panel details>summary{font-size:13px;padding:8px 0;cursor:pointer;color:var(--ui-ink)}
 #panel .extra-item:focus-visible,.lesson-composer :focus-visible{outline:2px solid var(--ui-focus);outline-offset:2px}
+
+.lesson-composer select{width:100%;min-width:0;border:1px solid var(--ui-border);border-radius:8px;padding:8px;color:var(--ui-ink);background:var(--ui-surface);font:13px var(--ui-font)}.composer-field:has(select){grid-column:1/-1}.angle-control{display:grid;grid-template-columns:1fr 70px;gap:8px;align-items:center;margin:12px 0}.angle-control>label,.angle-presets{grid-column:1/-1}.angle-control input[type=range]{width:100%;min-width:0}.angle-control input[type=number]{min-width:0}.angle-presets{display:flex;flex-wrap:wrap;gap:3px}.angle-presets button{font-size:12px;padding:5px 7px;min-height:30px!important}

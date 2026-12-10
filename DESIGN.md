@@ -35,3 +35,6 @@ Use one nonmodal composer for content: create near click, edit in a docked inspe
 
 ## v20 grouped tool rail
 Nine categories and global tool search on the left. Main category button activates last-used tool (or opens category until selected); chevron opens flyout. Right click also opens category. Ctrl/Cmd+K searches all tools, arrows and Enter navigate results, Escape closes. Search matches names, categories, aliases and shortcuts. One flyout, no permanent math library on right. Keep existing bottom contextual ink controls and right object inspector. Original engine tool buttons are hidden compatibility targets for shortcuts.
+
+## v21 geometry
+Choose horizontal, vertical, square or circle fraction diagrams with equal-area subdivisions. Angles: drag from vertex, Shift snaps to 15°, click uses previous degree, select to drag ray or edit degrees with live preview. Edits commit once per gesture. Frames behind content, border/title selection, dedicated name and fit controls; deleting a frame leaves contents untouched.
