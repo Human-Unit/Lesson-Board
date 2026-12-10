@@ -32,3 +32,6 @@ Check both themes, custom accent/opacity, mobile sizing, all tools, keyboard sho
 
 ## v19 teaching flow
 Use one nonmodal composer for content: create near click, edit in a docked inspector. No blocking content dialogs or browser naming prompts. Drafts commit only on explicit Apply/Insert; Escape cancels. Keep one primary action, remember typography, preview math immediately, offer advanced settings progressively. Default geometry and instruments insert directly. Group/search math tools; selection UI shows only applicable actions. Follow status has an explicit stop action. Local history is visibly local and restore adds copies. Settings remains a dedicated modal; destructive board-wide actions retain confirmation.
+
+## v20 grouped tool rail
+Nine categories and global tool search on the left. Main category button activates last-used tool (or opens category until selected); chevron opens flyout. Right click also opens category. Ctrl/Cmd+K searches all tools, arrows and Enter navigate results, Escape closes. Search matches names, categories, aliases and shortcuts. One flyout, no permanent math library on right. Keep existing bottom contextual ink controls and right object inspector. Original engine tool buttons are hidden compatibility targets for shortcuts.

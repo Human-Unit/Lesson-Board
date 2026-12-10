@@ -8,3 +8,5 @@ document.head.append(style);
 const extrasStyle=document.createElement('link');extrasStyle.rel='stylesheet';extrasStyle.href='/lesson-tools.css';document.head.append(extrasStyle);
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+
+const paletteStyle=document.createElement('link');paletteStyle.rel='stylesheet';paletteStyle.href='/tool-palette.css';document.head.append(paletteStyle);

@@ -17,3 +17,6 @@ Open Math & teaching (⋯) for laser pointer, highlighter, object eraser, line/c
 
 ## v19 workflow refactor
 Text, formulas and sticky notes use an anchored composer and docked inspector. Math tools use the shared nonmodal form with live preview; simple instruments and triangles insert directly. Search tools, batch eraser history, conditional selection actions, follow/minimap exit controls and improved local snapshot import/export. See docs/V19-REFACTOR-PLAN.md. No browser certification yet.
+
+## v20 tool organization
+Nine grouped toolbar categories, last-used tool per category, compact flyouts, and search (Ctrl/Cmd+K). Search all tools by name or alias; arrows and Enter select, Escape closes. Existing shortcuts and object inspector remain. No new server protocol.
