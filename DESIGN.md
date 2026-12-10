@@ -29,3 +29,6 @@ No default purple glow, ornamental gradients, rainbow UI buttons, card-on-card l
 
 ## Regression gate
 Check both themes, custom accent/opacity, mobile sizing, all tools, keyboard shortcuts, middle/right drag, settings open/close and each section, selection properties, image/LaTeX entry, and live collaboration. Browser and performance checks must be reported separately from pure logic tests.
+
+## v19 teaching flow
+Use one nonmodal composer for content: create near click, edit in a docked inspector. No blocking content dialogs or browser naming prompts. Drafts commit only on explicit Apply/Insert; Escape cancels. Keep one primary action, remember typography, preview math immediately, offer advanced settings progressively. Default geometry and instruments insert directly. Group/search math tools; selection UI shows only applicable actions. Follow status has an explicit stop action. Local history is visibly local and restore adds copies. Settings remains a dedicated modal; destructive board-wide actions retain confirmation.

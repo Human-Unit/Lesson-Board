@@ -21,3 +21,9 @@ body[data-composer=dock] #panel:not(.settings-in-dialog){visibility:hidden;point
 #minimapClose{position:fixed;right:18px;bottom:149px;z-index:5;min-width:24px;padding:3px 6px;color:var(--ui-ink);background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:6px}
 @media(max-width:760px){.lesson-composer[data-editor-mode=dock],#editor.lesson-composer[data-editor-mode=dock]{top:124px;right:8px;max-height:calc(100dvh - 195px)}#followStatus{top:115px}}
 @media(max-width:600px){#minimapClose{bottom:203px}}
+
+#editor.lesson-composer{padding:14px}#editor #preview[hidden]{display:none!important}
+#editor .composer-font #editorInk{width:28px;height:28px;padding:1px;flex:0 0 28px;border:1px solid var(--ui-border);border-radius:6px}
+.history-confirm{padding:8px 0}.history-confirm p{margin:0 0 5px}
+#panel details>summary{font-size:13px;padding:8px 0;cursor:pointer;color:var(--ui-ink)}
+#panel .extra-item:focus-visible,.lesson-composer :focus-visible{outline:2px solid var(--ui-focus);outline-offset:2px}
