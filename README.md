@@ -21,3 +21,7 @@ The production deployment includes those existing modules unchanged. The applica
 ## v13 keyboard fix
 
 Canvas shortcuts are layout-independent. Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y redoes. Native undo remains available in text editors. Test with `node --experimental-default-type=module tests/keyboard.test.mjs`.
+
+## v14 settings and personal controls
+
+Open Settings → Controls to choose middle/right/both mouse-button dragging, wheel pan or zoom, scroll sensitivity, or reverse direction. Preferences are local to each browser. Settings now have Appearance, Controls, Board, and Collaboration tabs. Run `node --experimental-default-type=module tests/controls.test.mjs`.

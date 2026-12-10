@@ -1,0 +1,17 @@
+/* Settings v14 — translucent segmented navigation. */
+.glass.lesson-glass.panel[data-settings-tab]{width:min(326px,calc(100vw - 96px));padding:15px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#settings-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:10px 0 16px;padding:4px;border:1px solid var(--glass-edge);background:color-mix(in srgb,var(--glass-ink) 5%,transparent);border-radius:13px}
+#settings-tabs button{min-height:32px;padding:7px 9px;font-size:12px;white-space:nowrap;border-radius:9px}
+.panel[data-settings-tab=appearance]>[data-settings-group]:not([data-settings-group=appearance]),.panel[data-settings-tab=controls]>[data-settings-group]:not([data-settings-group=controls]),.panel[data-settings-tab=board]>[data-settings-group]:not([data-settings-group=board]),.panel[data-settings-tab=collaboration]>[data-settings-group]:not([data-settings-group=collaboration]){display:none!important}
+.panel[data-settings-tab] #lesson-appearance{border:0;margin:0;padding:0}
+.settings-section{display:flex;flex-direction:column;gap:8px}
+.settings-subheading{margin:8px 0 3px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--glass-muted)}
+.glass.panel .control-setting{display:flex;flex-direction:column;gap:7px;border-bottom:1px solid var(--glass-edge);padding:5px 0 12px;margin:0;color:var(--glass-ink);font-size:13px}
+.control-label{font-weight:600}
+.settings-note{margin:4px 0;font-size:11px;color:var(--glass-muted);font-weight:400;line-height:1.45}
+.glass.panel .control-select{width:100%;padding:9px;color:var(--glass-ink);border-radius:10px}
+.glass.panel .control-toggle{flex-direction:row;justify-content:space-between;align-items:center}
+.glass.panel .settings-action{border:1px solid var(--glass-edge);width:100%;text-align:left;font-size:12px;white-space:normal}
+.shortcut-list{display:flex;flex-direction:column;gap:4px}.shortcut-row{display:flex;gap:9px;align-items:center;justify-content:space-between;font-size:12px;padding:4px 0;color:var(--glass-ink)}
+.shortcut-row kbd{font:11px system-ui,sans-serif;white-space:nowrap;border:1px solid var(--glass-edge);background:color-mix(in srgb,var(--glass-ink) 6%,transparent);border-radius:6px;padding:3px 6px;color:var(--glass-muted)}
+.settings-connection{font-size:12px;padding:9px;border-radius:9px;background:color-mix(in srgb,var(--glass-ink) 7%,transparent)}
