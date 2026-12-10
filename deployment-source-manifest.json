@@ -1,0 +1,19 @@
+{
+  "version": 12,
+  "previousDeployment": "dpl_DTFMbxDNfsapuV9j1u6MX5TkG7oj",
+  "sourceFileSha1": {
+    "api/ws.js": "277585fdd5917c5fdf42b22e6bf0e3005093edaf",
+    "appearance.css": "131db0e79cd64b11dc86e13b8834a65d0c196457",
+    "board.js": "007b1e8bbee02e337a6597f3de5b3990c20a65e0",
+    "index.html": "5e32f80aa326c75f4c0c027839a08975aa4037db",
+    "package.json": "83023c6a68ce384983048e7ee86203f0177023f0",
+    "realm-base.js": "e9a011707ef4402859d5a7db4f33e001499e3af4",
+    "realm-ui.js": "5e7d1ebc527598e8281cf95e811859cded235174",
+    "realm-v11.js": "95257b58f920d2dec5b2868184531678f9a48d71",
+    "stroke-smoothing.js": "c7cadfbcab4fdb6b9d0ec69994d7c58c2fa399df",
+    "style.css": "fed072ee16b2a0e47bb73c061aa0d2e4bae34c83",
+    "sync.js": "0daca95b002e7672dedb78d6c83d13076e0c38ac",
+    "vercel.json": "6489614eee66654724547b61bd8adf3a824f3862"
+  },
+  "notes": "Referenced older sources are not yet present in this repository."
+}
