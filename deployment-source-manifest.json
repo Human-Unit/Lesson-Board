@@ -1,6 +1,6 @@
 {
-  "version": 14,
-  "previousDeployment": "dpl_6GwAEE77Q3d9Gq8fW2yas6Cw5Wde",
+  "version": 15,
+  "previousDeployment": "dpl_BprqY7aoSi3pU6PPzxNbmL1oTnWY",
   "sourceFileSha1": {
     "api/ws.js": "277585fdd5917c5fdf42b22e6bf0e3005093edaf",
     "appearance.css": "131db0e79cd64b11dc86e13b8834a65d0c196457",
@@ -13,6 +13,8 @@
     "realm-v11.js": "95257b58f920d2dec5b2868184531678f9a48d71",
     "realm-v12.js": "892879ab268f7843ba8ba98e8a03ac79ad92b21b",
     "realm-v13.js": "a76fa68d5e05d94de893bc403a95b8a8b276ff6b",
+    "realm.js": "a7fefc55a058d6cc6cf96890fff528fd85e635dd",
+    "settings.css": "42d932685fd99922ff211a277012aa173e71993a",
     "stroke-smoothing.js": "c7cadfbcab4fdb6b9d0ec69994d7c58c2fa399df",
     "style.css": "fed072ee16b2a0e47bb73c061aa0d2e4bae34c83",
     "sync.js": "0daca95b002e7672dedb78d6c83d13076e0c38ac",

@@ -25,3 +25,7 @@ Canvas shortcuts are layout-independent. Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z or 
 ## v14 settings and personal controls
 
 Open Settings → Controls to choose middle/right/both mouse-button dragging, wheel pan or zoom, scroll sensitivity, or reverse direction. Preferences are local to each browser. Settings now have Appearance, Controls, Board, and Collaboration tabs. Run `node --experimental-default-type=module tests/controls.test.mjs`.
+
+## v15 interaction optimization
+
+Camera updates are coalesced per animation frame. Settings observe only direct structural changes; connection text is updated only when visible and changed. Test with `node --experimental-default-type=module tests/camera-batch.test.mjs`.
