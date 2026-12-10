@@ -1,0 +1,40 @@
+{
+  "fluid": true,
+  "regions": [
+    "dxb1"
+  ],
+  "functions": {
+    "api/ws.js": {
+      "maxDuration": 300
+    }
+  },
+  "headers": [
+    {
+      "source": "/sync.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/realm.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/board.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
+  ]
+}

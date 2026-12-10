@@ -1,0 +1,29 @@
+/* GlassKit supplies the glass-card foundation; board-specific overrides keep the canvas full-bleed and lightweight. */
+:root{--accent-custom:#7955e8;--glass-ink:#f4f3fa;--glass-muted:#c8c5d4;--glass-surface:rgba(30,31,42,.78);--glass-edge:rgba(255,255,255,.22);--glass-highlight:rgba(255,255,255,.11)}
+:root[data-theme=light]{--glass-ink:#252338;--glass-muted:#625f75;--glass-surface:rgba(255,255,255,.70);--glass-edge:rgba(255,255,255,.92);--glass-highlight:rgba(255,255,255,.65)}
+html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--paper);font-family:Inter,system-ui,-apple-system,sans-serif}
+#board{position:fixed;inset:0;width:100vw;height:100dvh;border:0;border-radius:0;box-shadow:none;max-width:none;max-height:none}
+.glass.lesson-glass{color:var(--glass-ink);background:linear-gradient(145deg,var(--glass-highlight),transparent 57%),var(--glass-surface);border:1px solid var(--glass-edge);border-radius:23px;box-shadow:0 9px 28px rgba(22,20,45,.12),inset 0 1px 1px var(--glass-highlight);backdrop-filter:blur(12px) saturate(145%);-webkit-backdrop-filter:blur(12px) saturate(145%);overflow:visible;isolation:isolate;padding:7px}
+.glass.lesson-glass.tools{overflow:auto;border-radius:31px;width:60px}.glass.lesson-glass.tools.expanded{width:190px;border-radius:22px}.glass.lesson-glass.panel{overflow:auto;width:260px;padding:14px}
+.glass.lesson-glass button{color:inherit;min-height:36px;border-radius:12px;transition:background .16s ease,box-shadow .16s ease}
+.glass.lesson-glass button:hover{background:color-mix(in srgb,var(--accent-custom) 13%,transparent)}
+.glass.lesson-glass button.active{background:color-mix(in srgb,var(--accent-custom) 24%,transparent);color:var(--glass-ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent-custom) 70%,transparent),0 2px 9px color-mix(in srgb,var(--accent-custom) 18%,transparent)}
+.glass.lesson-glass button.primary{color:white;background:var(--accent-custom);box-shadow:0 3px 12px color-mix(in srgb,var(--accent-custom) 28%,transparent)}
+.glass.lesson-glass .muted,.glass.lesson-glass label,#status{color:var(--glass-muted)}
+.glass.lesson-glass .brand b{color:var(--accent-custom)}
+.glass.lesson-glass input:not([type=checkbox]):not([type=range]):not([type=color]),.glass.lesson-glass select{color:var(--glass-ink);background:color-mix(in srgb,var(--glass-ink) 7%,transparent);border:1px solid var(--glass-edge);border-radius:9px;padding:7px;width:100%;box-sizing:border-box}
+.glass.lesson-glass select option{background:#282733;color:#fff}
+.glass.lesson-glass .swatch{min-height:0;border-radius:50%;padding:0}
+.glass.lesson-glass input[type=range]{accent-color:var(--accent-custom)}
+.glass.lesson-glass input[type=checkbox]{accent-color:var(--accent-custom);vertical-align:middle}
+.asset-icon{display:inline-block!important;flex-shrink:0;width:20px;height:20px;vertical-align:middle;background:currentColor;mask-image:var(--icon-image);mask-size:contain;mask-position:center;mask-repeat:no-repeat;-webkit-mask-image:var(--icon-image);-webkit-mask-size:contain;-webkit-mask-repeat:no-repeat;line-height:0;color:inherit;overflow:hidden;text-indent:-999px}
+.tools .glyph.asset-icon{width:21px;height:21px}
+#lesson-appearance,#lesson-follow{border-top:1px solid var(--glass-edge);padding-top:12px;margin-top:12px}
+#lesson-appearance label,#lesson-follow label{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin:10px 0;font-size:12px}
+#lesson-appearance input[type=range]{width:100%}
+#lesson-appearance input[type=color]{height:32px;width:100%;border:1px solid var(--glass-edge);border-radius:8px;padding:3px}
+#lesson-follow button{display:block;margin:4px 0;width:100%;text-align:left}
+body.performance .glass.lesson-glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--glass-surface);box-shadow:0 3px 12px rgba(0,0,0,.10)}
+body.performance .glass.lesson-glass *{transition:none!important}
+@media(prefers-reduced-motion:reduce){.glass.lesson-glass,.glass.lesson-glass *{transition:none!important}}
+@media(max-width:760px){.glass.lesson-glass{padding:5px}.glass.lesson-glass.panel{width:min(240px,65vw)}.glass.lesson-glass.tools.expanded{width:155px}#people{max-width:75vw}.glass.lesson-glass.bottom{max-width:70vw}.glass.lesson-glass .asset-icon{width:18px;height:18px}}
