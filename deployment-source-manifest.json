@@ -1,6 +1,6 @@
 {
-  "version": 17,
+  "version": 18,
+  "source": "Repository contains recovered frontend and reconstructed compatible WebSocket server",
   "previousDeployment": "dpl_GQWfHUaEYWCEQcfdfsJ9KnPvDdo2",
-  "source": "Recovered complete public frontend; reconstructed compatible server and local launcher",
   "runtimeVerified": false
 }

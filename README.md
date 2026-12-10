@@ -10,3 +10,7 @@ npm start
 ```
 
 Open http://localhost:3000. Run `npm test` for existing logic tests. Frontend source was recovered from the v17 production deployment. The WebSocket server is a reconstructed compatible implementation based on earlier source; local runtime testing remains outstanding. The public board has temporary server memory and browser-local storage. External MathJax and icon assets require connectivity. See PRODUCT.md and DESIGN.md.
+
+## v18 teaching toolkit
+
+Open Math & teaching (⋯) for laser pointer, highlighter, object eraser, line/circle recognition, function plots, measured triangles, fraction diagrams, number lines, percentage bars, virtual ruler/protractor/compass/set square, exercise timer, reveal cards, frames, local lesson history and minimap. Shift-click selects multiple objects; Ctrl/Cmd+A, D, G and Shift+G select all, duplicate, group and ungroup. Copy/cut/paste, locking and layer ordering are in Object actions. Follow participants in their panel. Object locks and hidden answers are UI conveniences, not access control. Local history uses IndexedDB; shared state remains temporary. PWA caches local app assets, not external assets. Browser testing remains required.

@@ -4,3 +4,7 @@ const style=document.createElement('link');style.rel='stylesheet';style.href='/p
 await import('./realm-v16.js');
 // Move the consolidated tokens to the end of the author stylesheet order.
 document.head.append(style);
+
+const extrasStyle=document.createElement('link');extrasStyle.rel='stylesheet';extrasStyle.href='/lesson-tools.css';document.head.append(extrasStyle);
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
