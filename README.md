@@ -29,3 +29,7 @@ Open Settings → Controls to choose middle/right/both mouse-button dragging, wh
 ## v15 interaction optimization
 
 Camera updates are coalesced per animation frame. Settings observe only direct structural changes; connection text is updated only when visible and changed. Test with `node --experimental-default-type=module tests/camera-batch.test.mjs`.
+
+## v16 dedicated settings
+
+The gear opens a separate modal with Appearance, Controls, Collaboration, and Advanced sections. Keyboard shortcuts are collapsed initially. Existing mouse preferences, viewport updates, and WebSocket synchronization are retained. Native modal focus and Escape dismissal isolate settings from canvas shortcuts. Run `node --experimental-default-type=module tests/settings-structure.test.mjs` for logic and structural checks; browser testing is still required.
