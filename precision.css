@@ -1,0 +1,65 @@
+/* Precision Glass — shared design tokens and all visible application chrome.
+   Canvas content is intentionally outside the chrome palette. */
+:root{
+ --ui-font:system-ui,"Segoe UI",sans-serif;
+ --ui-r-sm:6px;--ui-r-button:8px;--ui-r-panel:12px;--ui-r-dialog:16px;
+ --ui-space-1:4px;--ui-space-2:8px;--ui-space-3:12px;--ui-space-4:16px;--ui-space-6:24px;
+ --ui-accent:#47596e;--ui-blur:9px;--glass-opacity:.84;
+ --ui-surface:#fff;--ui-ink:#25282e;--ui-muted:#5b626c;--ui-border:#d9dce1;
+ --ui-hover:#eef0f3;--ui-selected:#e4e9ef;--ui-shadow:0 3px 12px #22283212;
+ --ui-glass:rgba(255,255,255,var(--glass-opacity));
+ --ui-action:#30363f;--ui-action-text:#fff;--ui-focus:#335d90;
+ --glass-ink:var(--ui-ink);--glass-muted:var(--ui-muted);--glass-edge:var(--ui-border);
+ --glass-surface:var(--ui-glass);--glass-highlight:transparent;
+}
+:root[data-theme=dark]{
+ --ui-surface:#252930;--ui-ink:#f0f1f3;--ui-muted:#b8bec8;--ui-border:#484e58;
+ --ui-hover:#333942;--ui-selected:#414b58;--ui-shadow:0 3px 12px #0003;
+ --ui-glass:rgba(34,38,45,var(--glass-opacity));
+ --ui-action:#e1e5eb;--ui-action-text:#22262d;--ui-focus:#a8c5ee;
+ --glass-ink:var(--ui-ink);--glass-muted:var(--ui-muted);--glass-edge:var(--ui-border);
+ --glass-surface:var(--ui-glass);--glass-highlight:transparent;
+}
+:root[data-theme=light]{--glass-ink:var(--ui-ink);--glass-muted:var(--ui-muted);--glass-edge:var(--ui-border);--glass-surface:var(--ui-glass);--glass-highlight:transparent}
+body{font-family:var(--ui-font);font-size:14px;color:var(--ui-ink)}
+button,input,select,textarea{font-family:var(--ui-font)}
+#board{border:0;border-radius:0;box-shadow:none}
+.glass.lesson-glass{background:var(--ui-glass);color:var(--ui-ink);border:1px solid var(--ui-border);border-radius:var(--ui-r-panel);box-shadow:var(--ui-shadow);backdrop-filter:blur(var(--ui-blur));-webkit-backdrop-filter:blur(var(--ui-blur));padding:6px;gap:4px;isolation:isolate}
+.glass.lesson-glass button{font-size:13px;min-height:36px;border-radius:var(--ui-r-button);padding:8px;box-shadow:none;transition:background 140ms ease,color 140ms ease}
+.glass.lesson-glass button:hover{background:var(--ui-hover)}
+.glass.lesson-glass button.active{background:var(--ui-selected);color:var(--ui-ink);box-shadow:inset 2px 0 0 var(--accent-custom,var(--ui-accent))}
+.glass.lesson-glass button.primary{background:var(--ui-action);color:var(--ui-action-text);font-weight:600;box-shadow:none}
+.glass.lesson-glass button.primary:hover{opacity:.90}
+.glass.lesson-glass button:disabled{opacity:.4}
+.glass.lesson-glass .muted,.glass.lesson-glass label,#status{color:var(--ui-muted)}
+.glass.lesson-glass .brand{font-size:14px;letter-spacing:-.02em;font-weight:650;padding:7px 9px}
+.glass.lesson-glass .brand b{color:var(--ui-ink)}
+#status{font-size:12px;padding:0 6px;font-variant-numeric:tabular-nums}
+#people .avatar{width:28px;height:28px;border:1px solid var(--ui-border);font-size:11px}
+#people .row{gap:4px}
+.glass.lesson-glass.tools{width:54px;border-radius:var(--ui-r-panel);gap:2px;padding:5px;max-height:calc(100dvh - 150px);scrollbar-width:thin;scrollbar-color:var(--ui-border) transparent}
+.glass.lesson-glass.tools.expanded{width:176px;border-radius:var(--ui-r-panel)}
+.glass.lesson-glass.tools button{height:39px;min-height:39px;padding:9px 10px;gap:10px;border-radius:var(--ui-r-button)}
+.glass.lesson-glass.tools .glyph,.glass.lesson-glass .asset-icon{width:20px;height:20px}
+.glass.lesson-glass.tools .toolname{font-size:13px;font-weight:500}
+.glass.lesson-glass.panel{background:var(--ui-surface);width:min(280px,calc(100vw - 78px));padding:16px;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:var(--ui-r-panel);scrollbar-width:thin;scrollbar-color:var(--ui-border) transparent}
+.glass.panel h3{font-size:16px;font-weight:650;letter-spacing:-.015em;margin:6px 0 12px}
+.glass.panel label{font-size:13px;line-height:1.4;color:var(--ui-ink)}
+.glass.panel p{font-size:12px;line-height:1.5;color:var(--ui-muted)}
+.glass.lesson-glass input:not([type=checkbox]):not([type=range]):not([type=color]),.glass.lesson-glass select{background:var(--ui-surface);color:var(--ui-ink);border:1px solid var(--ui-border);border-radius:var(--ui-r-button);padding:8px}
+.glass.lesson-glass select option{background:var(--ui-surface);color:var(--ui-ink)}
+input[type=checkbox],input[type=range]{accent-color:var(--ui-focus)}
+.glass.lesson-glass input[type=range]{accent-color:var(--ui-focus)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,label:focus-within.custom-ink{outline:2px solid var(--ui-focus);outline-offset:3px}
+.glass.lesson-glass button:focus-visible{outline:2px solid var(--ui-focus);outline-offset:2px}
+#editor{background:var(--ui-surface);color:var(--ui-ink);border:1px solid var(--ui-border);border-radius:var(--ui-r-dialog);padding:20px;box-shadow:var(--ui-shadow)}
+#editor::backdrop{background:#1d243b38;backdrop-filter:none}
+#editor textarea{background:var(--ui-surface);color:var(--ui-ink);border:1px solid var(--ui-border);border-radius:var(--ui-r-button);font-size:14px}
+#editor button{border-radius:var(--ui-r-button);min-height:36px}#editor button.primary{background:var(--ui-action);color:var(--ui-action-text)}
+#preview{border:1px solid var(--ui-border);border-radius:var(--ui-r-button)}
+#toast{border:1px solid var(--ui-border);background:var(--ui-surface);color:var(--ui-ink);border-radius:var(--ui-r-button);box-shadow:var(--ui-shadow)}
+body.performance .glass.lesson-glass,body.performance .stroke-menu{background:var(--ui-surface);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+body.performance .glass.lesson-glass *{transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media(pointer:coarse){.glass.lesson-glass.tools button{height:44px;min-height:44px}.glass.lesson-glass button{min-height:40px}}
+@media(max-width:760px){.glass.lesson-glass{padding:5px}.glass.lesson-glass.tools{width:52px;left:8px}.glass.lesson-glass.tools.expanded{width:156px}#people{max-width:calc(100vw - 78px)}}

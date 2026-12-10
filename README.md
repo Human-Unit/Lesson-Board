@@ -33,3 +33,7 @@ Camera updates are coalesced per animation frame. Settings observe only direct s
 ## v16 dedicated settings
 
 The gear opens a separate modal with Appearance, Controls, Collaboration, and Advanced sections. Keyboard shortcuts are collapsed initially. Existing mouse preferences, viewport updates, and WebSocket synchronization are retained. Native modal focus and Escape dismissal isolate settings from canvas shortcuts. Run `node --experimental-default-type=module tests/settings-structure.test.mjs` for logic and structural checks; browser testing is still required.
+
+## v17 Precision Glass
+
+See [PRODUCT.md](PRODUCT.md) and [DESIGN.md](DESIGN.md). The interface uses neutral tokens, restrained glass, flat settings, and tool-specific controls. Existing local preferences and collaboration are retained. Run `node --experimental-default-type=module tests/design-model.test.mjs`. The older deployment-only source modules remain referenced by the manifest; this checkout is not yet a full standalone build.
