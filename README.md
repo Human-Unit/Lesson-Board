@@ -20,3 +20,6 @@ Text, formulas and sticky notes use an anchored composer and docked inspector. M
 
 ## v20 tool organization
 Nine grouped toolbar categories, last-used tool per category, compact flyouts, and search (Ctrl/Cmd+K). Search all tools by name or alias; arrows and Enter select, Escape closes. Existing shortcuts and object inspector remain. No new server protocol.
+
+## v22 mobile
+Finger drawing, two-finger pan/pinch, larger touch targets, scrollable left categories, compact mobile editors and manual object properties. Browser and real-device verification remain required.

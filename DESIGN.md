@@ -38,3 +38,6 @@ Nine categories and global tool search on the left. Main category button activat
 
 ## v21 geometry
 Choose horizontal, vertical, square or circle fraction diagrams with equal-area subdivisions. Angles: drag from vertex, Shift snaps to 15°, click uses previous degree, select to drag ray or edit degrees with live preview. Edits commit once per gesture. Frames behind content, border/title selection, dedicated name and fit controls; deleting a frame leaves contents untouched.
+
+## v22 phone layout
+Keep the left tool rail; on narrow touch viewports each category is a full tap target, opening its tool list without automatically raising the keyboard. Draw with one finger; two fingers pan and pinch in one gesture without committing the pending stroke. After pinching, require all fingers lifted before new drawing. Touch object eraser stages changes until release. Selected objects expose an explicit Properties button on mobile instead of automatically obscuring the canvas. Use safe-area padding, visual viewport sizing for the keyboard, larger geometry handles, and compact nonmodal editors. Desktop mouse and keyboard remain independent.
