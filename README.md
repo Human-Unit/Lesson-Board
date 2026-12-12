@@ -42,3 +42,9 @@ Run npm test for logic and local WebSocket checks. The manual release checks are
 - The browser preloads the board modules in parallel. MathJax loads asynchronously. A WebSocket handshake can take up to 20 seconds before the browser retries. A snapshot-end event releases queued edits when the initial server state has arrived.
 - Pointer and ink updates share a 24 ms scheduler. Only the latest pending preview is retained. A preview has at most 144 points and omits stylus pressure. Releasing a stroke queues the complete edit in the same event loop turn, preserving pressure, fidelity and undo.
 - Round-trip time is measured by WebSocket ping and pong. The drawing preview interval and local dispatch time are separate measurements. Network conditions and the client's route affect the end-to-end delay.
+
+## v25 · Adaptive ink and compact phone layout
+
+- Black, near-black neutral strokes and the default pen appear white on dark paper. This also applies to existing lines, live previews and saved pens. The board retains the source colors so participants can use different canvas themes. Switch back to light paper to see the originals.
+- On phones, tap the color dot for ink and thickness. Tap Search to browse all nine tool groups or type a tool name. Tap the selected pen, eraser or selection tool again to see related tools.
+- Open the top-right menu for Dark mode, zoom, sharing and settings. The shortcut switches the canvas and panels together. Settings → Appearance lets you change them independently. When frames are present, tap the frame counter for navigation.

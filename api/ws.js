@@ -3,7 +3,7 @@ import {WebSocketServer,WebSocket} from 'ws';
 import {randomUUID} from 'node:crypto';
 const clients=new Map(),records=new Map();let totalBytes=0;
 const instance=randomUUID(),MAX_STATE=32*1024*1024,MAX_RECORD=4_400_000;
-const server=createServer((req,res)=>{res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,transport:'websocket',version:24,region:process.env.VERCEL_REGION||'local',clients:clients.size,instance}));});
+const server=createServer((req,res)=>{res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,transport:'websocket',version:25,region:process.env.VERCEL_REGION||'local',clients:clients.size,instance}));});
 const wss=new WebSocketServer({noServer:true,maxPayload:5_000_000,perMessageDeflate:false});
 server.on('upgrade',(req,socket,head)=>{try{const origin=new URL(req.headers.origin||'');const host=(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim();const dev=process.env.LESSON_LOCAL==='1'&&['localhost','127.0.0.1'].includes(origin.hostname)&&origin.protocol==='http:';if(origin.host!==host||!dev&&(origin.protocol!=='https:'||!['lesson-board-diamond-dogs2.vercel.app','lesson-board-rho.vercel.app'].includes(origin.hostname)&&!origin.hostname.startsWith('lesson-board-'))){socket.destroy();return}wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req))}catch{socket.destroy()}});
 const newer=(a,b)=>!b||a.clock>b.clock||(a.clock===b.clock&&a.actor>b.actor);

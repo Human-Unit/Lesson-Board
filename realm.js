@@ -1,3 +1,4 @@
+import {installPhoneControls} from './phone.js';
 import {initPrecisionPreferences} from './design-model.js';
 import {installViewport} from './touch-controls.js';
 installViewport();
@@ -15,3 +16,4 @@ const paletteStyle=document.createElement('link');paletteStyle.rel='stylesheet';
 
 const mobileStyle=document.querySelector('link[href="/mobile.css"]');if(mobileStyle)document.head.append(mobileStyle);
 const lessonStyle=document.createElement('link');lessonStyle.rel='stylesheet';lessonStyle.href='/classroom.css';document.head.append(lessonStyle);
+installPhoneControls();

@@ -1,4 +1,5 @@
 // Lesson Board v12 — contextual stroke controls.
+import {displayInk,setInk,sourceInk} from './ink.js';
 import {toolContext} from './design-model.js';
 const $=id=>document.getElementById(id);
 const style=document.createElement('link');style.rel='stylesheet';style.href='/toolbar.css';document.head.append(style);
@@ -22,15 +23,15 @@ function listPens(){
   pens.replaceChildren();
   const save=make('button');save.textContent='+ Save pen';save.title='Keep the last four ink and width combinations';
   save.onclick=()=>{
-    const p={color:color.value,width:+width.value};
+    const p={color:sourceInk(color),width:+width.value};
     presetsList=[p,...presetsList.filter(v=>v.color!==p.color||v.width!==p.width)].slice(0,4);
     try{localStorage.setItem(penKey,JSON.stringify(presetsList))}catch{}
     listPens()
   };pens.append(save);
   for(const p of presetsList){
-    const b=make('button');b.title='Use '+p.color+' at '+p.width+' px';b.textContent=p.width;
-    b.style.borderBottom='4px solid '+p.color;
-    b.onclick=()=>{color.value=p.color;width.value=p.width;for(const el of [color,width])el.dispatchEvent(new Event('input',{bubbles:true}));closeMenu()};
+    const b=make('button');b.title='Use '+displayInk(p.color)+' at '+p.width+' px';b.textContent=p.width;
+    b.style.borderBottom='4px solid '+displayInk(p.color);
+    b.onclick=()=>{setInk(color,p.color);width.value=p.width;for(const el of [color,width])el.dispatchEvent(new Event('input',{bubbles:true}));closeMenu()};
     pens.append(b)
   }
 }
@@ -38,7 +39,15 @@ listPens();menu.append(pens);controls.append(menu);
 function closeMenu(){menu.hidden=true;amount.setAttribute('aria-expanded','false')}
 amount.onclick=()=>{menu.hidden=!menu.hidden;amount.setAttribute('aria-expanded',String(!menu.hidden))};document.addEventListener('pointerdown',e=>{if(!controls.contains(e.target))closeMenu()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 function tool(){const active=tools.querySelector('[data-tool].active'),key=active?.dataset.extraTool||active?.dataset.tool||'pen',g=active?.querySelector('.glyph');current.title=names[key]||key;current.setAttribute('aria-label','Selected tool: '+(names[key]||key));current.dataset.tool=key;const context=toolContext(key);bar.hidden=!context.visible;colors.hidden=!context.ink;controls.hidden=!context.width;if(!context.width)closeMenu();width.setAttribute('aria-label',key==='eraser'?'Eraser size':'Stroke width in pixels');icon.className='current-glyph';icon.style.removeProperty('--icon-image');icon.textContent=glyphs[key]||'✎';if(!active?.dataset.extraTool&&g?.classList.contains('asset-icon')){icon.classList.add('asset-icon');icon.style.setProperty('--icon-image',g.style.getPropertyValue('--icon-image'))}bar.dataset.tool=key;caption.textContent=key==='eraser'?'Eraser size':'Stroke width';refresh();}
-function refresh(){const n=Number(width.value)||3,min=Number(width.min)||1,max=Number(width.max)||16;bar.style.setProperty('--stroke-progress',((n-min)/(max-min)*100)+'%');bar.style.setProperty('--ink-current',color.value);path.setAttribute('stroke',color.value);path.setAttribute('stroke-width',String(bar.dataset.tool==='eraser'?Math.min(14,n*2):n));value.textContent=n+' px';for(const b of sizes.children)b.classList.toggle('selected',Number(b.dataset.size)===n);for(const b of swatches){const selected=b.dataset.color?.toLowerCase()===color.value.toLowerCase();b.classList.toggle('ink-selected',selected);b.setAttribute('aria-pressed',String(selected))}picker.classList.toggle('ink-selected',!swatches.some(b=>b.classList.contains('ink-selected')));}
+function refresh(){
+  setInk(color,sourceInk(color));
+  for(const b of swatches){
+    const ink=displayInk(b.dataset.color);
+    b.style.backgroundColor=ink;
+    b.setAttribute('aria-label','Ink color '+ink);
+  }
+  const n=Number(width.value)||3,min=Number(width.min)||1,max=Number(width.max)||16;bar.style.setProperty('--stroke-progress',((n-min)/(max-min)*100)+'%');bar.style.setProperty('--ink-current',color.value);path.setAttribute('stroke',color.value);path.setAttribute('stroke-width',String(bar.dataset.tool==='eraser'?Math.min(14,n*2):n));value.textContent=n+' px';slider.dataset.size=value.textContent;for(const b of sizes.children)b.classList.toggle('selected',Number(b.dataset.size)===n);for(const b of swatches){const selected=displayInk(b.dataset.color)===color.value.toLowerCase();b.classList.toggle('ink-selected',selected);b.setAttribute('aria-pressed',String(selected))}picker.classList.toggle('ink-selected',!swatches.some(b=>b.classList.contains('ink-selected')));}
+window.addEventListener('lesson-paper',()=>{refresh();listPens()});
 width.addEventListener('input',refresh);color.addEventListener('input',refresh);color.addEventListener('change',refresh);for(const b of swatches)b.addEventListener('click',()=>queueMicrotask(refresh));new MutationObserver(tool).observe(tools,{subtree:true,attributes:true,attributeFilter:['class','data-extra-tool']});tool();refresh();
 const opacityKey='lesson-glass-opacity-v12';let opacity=84;try{let v=localStorage.getItem(opacityKey);if(v!==null)opacity=Math.max(30,Math.min(90,Number(v)||84))}catch{}function setOpacity(n){opacity=n;document.documentElement.style.setProperty('--glass-opacity',String(n/100));try{localStorage.setItem(opacityKey,String(n))}catch{}}setOpacity(opacity);
 const panel=$('panel');function extend(){const section=panel?.querySelector('#lesson-appearance');if(!section||section.querySelector('#glassOpacity'))return;const label=make('label');const text=make('span');text.textContent='Panel opacity · '+opacity+'%';const range=make('input');range.id='glassOpacity';range.type='range';range.min=30;range.max=90;range.value=opacity;range.setAttribute('aria-label','Glass panel opacity');range.oninput=()=>{setOpacity(+range.value);text.textContent='Panel opacity · '+opacity+'%'};label.append(text,range);section.append(label)}if(panel)new MutationObserver(extend).observe(panel,{childList:true,subtree:true});extend();
