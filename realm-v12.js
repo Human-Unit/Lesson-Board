@@ -14,7 +14,27 @@ const colors=make('div','ink-palette');const swatches=[...bar.querySelectorAll('
 const controls=make('div','stroke-controls'),sample=make('div','stroke-sample');sample.setAttribute('aria-hidden','true');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 64 32');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d','M4 21 Q15 4 30 16 T60 12');path.setAttribute('fill','none');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);sample.append(svg);controls.append(sample);
 const slider=make('div','stroke-slider');slider.append(width);controls.append(slider);width.setAttribute('aria-label','Pen thickness in pixels');
 const amount=make('button','stroke-amount');amount.type='button';amount.title='Choose stroke width';amount.setAttribute('aria-haspopup','true');amount.setAttribute('aria-expanded','false');amount.append(value);const chevron=make('span','size-chevron');chevron.textContent='⌄';amount.append(chevron);controls.append(amount);bar.append(controls);
-const menu=make('div','stroke-menu');menu.hidden=true;menu.setAttribute('role','group');menu.setAttribute('aria-label','Stroke size presets');const caption=make('div','stroke-menu-title');caption.textContent='Stroke width';menu.append(caption);const sizes=make('div','stroke-presets');const presets=[1,2,3,5,8,12,16];for(const n of presets){const b=make('button','stroke-preset');b.type='button';b.dataset.size=n;b.title=n+' pixels';const dot=make('span','preset-dot');dot.style.width=dot.style.height=Math.max(3,n)+'px';const label=make('span');label.textContent=n+' px';b.append(dot,label);b.onclick=()=>{width.value=String(n);width.dispatchEvent(new Event('input',{bubbles:true}));closeMenu()};sizes.append(b)}menu.append(sizes);controls.append(menu);
+const menu=make('div','stroke-menu');menu.hidden=true;menu.setAttribute('role','group');menu.setAttribute('aria-label','Stroke size presets');const caption=make('div','stroke-menu-title');caption.textContent='Stroke width';menu.append(caption);const sizes=make('div','stroke-presets');const presets=[1,2,3,5,8,12,16];for(const n of presets){const b=make('button','stroke-preset');b.type='button';b.dataset.size=n;b.title=n+' pixels';const dot=make('span','preset-dot');dot.style.width=dot.style.height=Math.max(3,n)+'px';const label=make('span');label.textContent=n+' px';b.append(dot,label);b.onclick=()=>{width.value=String(n);width.dispatchEvent(new Event('input',{bubbles:true}));closeMenu()};sizes.append(b)}menu.append(sizes);
+const pens=make('div','saved-pens'),penKey='lesson-pen-presets';
+let presetsList=[];
+try{presetsList=JSON.parse(localStorage.getItem(penKey)||'[]').filter(p=>/^#[0-9a-f]{6}$/i.test(p.color)&&p.width>=1&&p.width<=16).slice(0,4)}catch{presetsList=[]}
+function listPens(){
+  pens.replaceChildren();
+  const save=make('button');save.textContent='+ Save pen';save.title='Keep the last four ink and width combinations';
+  save.onclick=()=>{
+    const p={color:color.value,width:+width.value};
+    presetsList=[p,...presetsList.filter(v=>v.color!==p.color||v.width!==p.width)].slice(0,4);
+    try{localStorage.setItem(penKey,JSON.stringify(presetsList))}catch{}
+    listPens()
+  };pens.append(save);
+  for(const p of presetsList){
+    const b=make('button');b.title='Use '+p.color+' at '+p.width+' px';b.textContent=p.width;
+    b.style.borderBottom='4px solid '+p.color;
+    b.onclick=()=>{color.value=p.color;width.value=p.width;for(const el of [color,width])el.dispatchEvent(new Event('input',{bubbles:true}));closeMenu()};
+    pens.append(b)
+  }
+}
+listPens();menu.append(pens);controls.append(menu);
 function closeMenu(){menu.hidden=true;amount.setAttribute('aria-expanded','false')}
 amount.onclick=()=>{menu.hidden=!menu.hidden;amount.setAttribute('aria-expanded',String(!menu.hidden))};document.addEventListener('pointerdown',e=>{if(!controls.contains(e.target))closeMenu()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 function tool(){const active=tools.querySelector('[data-tool].active'),key=active?.dataset.extraTool||active?.dataset.tool||'pen',g=active?.querySelector('.glyph');current.title=names[key]||key;current.setAttribute('aria-label','Selected tool: '+(names[key]||key));current.dataset.tool=key;const context=toolContext(key);bar.hidden=!context.visible;colors.hidden=!context.ink;controls.hidden=!context.width;if(!context.width)closeMenu();width.setAttribute('aria-label',key==='eraser'?'Eraser size':'Stroke width in pixels');icon.className='current-glyph';icon.style.removeProperty('--icon-image');icon.textContent=glyphs[key]||'✎';if(!active?.dataset.extraTool&&g?.classList.contains('asset-icon')){icon.classList.add('asset-icon');icon.style.setProperty('--icon-image',g.style.getPropertyValue('--icon-image'))}bar.dataset.tool=key;caption.textContent=key==='eraser'?'Eraser size':'Stroke width';refresh();}

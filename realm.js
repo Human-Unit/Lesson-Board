@@ -14,3 +14,4 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch
 const paletteStyle=document.createElement('link');paletteStyle.rel='stylesheet';paletteStyle.href='/tool-palette.css';document.head.append(paletteStyle);
 
 const mobileStyle=document.querySelector('link[href="/mobile.css"]');if(mobileStyle)document.head.append(mobileStyle);
+const lessonStyle=document.createElement('link');lessonStyle.rel='stylesheet';lessonStyle.href='/classroom.css';document.head.append(lessonStyle);

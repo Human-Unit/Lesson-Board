@@ -9,7 +9,7 @@ npm install
 npm start
 ```
 
-Open http://localhost:3000. Run `npm test` for existing logic tests. Frontend source was recovered from the v17 production deployment. The WebSocket server is a reconstructed compatible implementation based on earlier source; local runtime testing remains outstanding. The public board has temporary server memory and browser-local storage. External MathJax and icon assets require connectivity. See PRODUCT.md and DESIGN.md.
+Open http://localhost:3000. Run `npm test` for existing logic tests. Frontend source was recovered from the v17 production deployment. The WebSocket server is a reconstructed compatible implementation based on earlier source; v23 includes local two-session and WebSocket regression checks. The public board has temporary server memory and browser-local storage. MathJax requires connectivity. Icons are bundled locally. See PRODUCT.md and DESIGN.md.
 
 ## v18 teaching toolkit
 
@@ -23,3 +23,15 @@ Nine grouped toolbar categories, last-used tool per category, compact flyouts, a
 
 ## v22 mobile
 Finger drawing, two-finger pan/pinch, larger touch targets, scrollable left categories, compact mobile editors and manual object properties. Browser and real-device verification remain required.
+
+## v23 · Live lessons
+
+- Open Search with Ctrl/Cmd+K. Star tools to pin them above recent tools. Search also accepts Russian names, including ластик, дроби and ручка. The width menu saves up to four ink and width pairs.
+- Use E to split freehand ink. Object eraser removes a whole object. Hold Alt while moving a selection to bypass alignment guides. Previous paper-colored eraser marks remain compatible.
+- In Teaching, create a lesson frame, then a student area. Move between frames with the arrows. Show all visits a frame once for participants who allow it. Return restores the earlier view. Follow stays active until stopped or the student pans or zooms.
+- Select a fraction and tap a part to shade through it. Compare copies the bar. ×2 doubles both numbers at the same scale. Toggle graph curves with f1–f5. The plotter validates each expression before insertion.
+- Use Compass & arcs for a radius and sweep. Drag from the center to set radius, or drag the endpoint to change the angle. Shift snaps to 15°. Choose 360° for a circle. Existing compass diagrams retain their original appearance until edited.
+- Unsubmitted math and text drafts are held in the open tab when switching tools. Cancel discards them. The last three inserted LaTeX expressions are stored in this browser. Preview in Lesson history shows the first 400 objects of a snapshot.
+- Undo and redo check versions locally and on the server before changing a shared object. A conflicting group is skipped together. Shared history needs a connection and a batch under 4.9 MB. This does not serialize ordinary simultaneous edits. Use the same app version in both tabs.
+
+Run npm test for logic and local WebSocket checks. The manual release checks are in docs/V23-CHECKS.md.

@@ -1,10 +1,19 @@
 import {groups,searchTools,groupForTool} from './tool-catalog.js';
 import {mobileLayout} from './touch-controls.js';
-const key='lesson-tool-groups-v20',root='https://cdn.jsdelivr.net/npm/lucide-static@0.468.0/icons/';
+const key='lesson-tool-groups-v20';
+import {glyphUrl} from './icons.js';
 const make=(tag,cls,label)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(label)e.textContent=label;return e};
-function glyph(name){const e=make('span','palette-icon');e.setAttribute('aria-hidden','true');e.style.setProperty('--palette-icon','url("'+root+name+'.svg")');return e}
+function glyph(name){const e=make('span','palette-icon');e.setAttribute('aria-hidden','true');e.style.setProperty('--palette-icon',glyphUrl(name));return e}
 export function installToolPalette(nav,run,{frames=()=>[],isRecognition=()=>false}={}){
 let recent={};try{recent=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{};if(typeof recent!=='object'||Array.isArray(recent))recent={};
+const preference='lesson-quick-tools';
+let favorites=[],history=[];
+try{
+  const v=JSON.parse(localStorage.getItem(preference));
+  if(Array.isArray(v?.favorites))favorites=v.favorites;
+  if(Array.isArray(v?.history))history=v.history;
+}catch{}
+function saveQuick(){try{localStorage.setItem(preference,JSON.stringify({favorites,history}))}catch{}}
 let group=null,anchor=null,rows=[],index=0,toolState=null;
 const groupButtons=new Map(),legacy=[...nav.children];for(const el of legacy){el.hidden=true;el.classList.add('legacy-tool')}
 nav.classList.remove('expanded');nav.classList.add('grouped-tools');nav.setAttribute('aria-label','Board tools');
@@ -15,16 +24,42 @@ const searchWrap=make('label','palette-search'),input=make('input');input.type='
 const list=make('div','palette-results');fly.append(list);
 function catalog(){const dynamic=frames().map(f=>({id:'frame:'+f.id,label:f.label||'Untitled frame',icon:'frame',key:'',aliases:'lesson frame navigate jump'}));return groups.map(g=>g.id==='board'?{...g,items:[...g.items.filter(t=>t.id!=='frames'),...dynamic]}:g)}
 function remembered(g){return g.items.find(t=>t.id===recent[g.id])||g.items.find(t=>t.id===g.defaultId)||null}
-function syncButtons(){for(const g of groups){const {button,chevron}=groupButtons.get(g.id),t=remembered(g);button.replaceChildren(glyph(t?.icon||g.icon));const on=toolState?.group===g.id;button.classList.toggle('active',on);button.setAttribute('aria-pressed',String(on));button.title=g.label+(t?' · '+t.label:' · Open tools');button.setAttribute('aria-label',button.title);chevron.setAttribute('aria-expanded',String(!fly.hidden&&group===g.id))}searchButton.setAttribute('aria-expanded',String(!fly.hidden&&group==='all'))}
+function syncButtons(){for(const g of groups){const {button,chevron}=groupButtons.get(g.id),t=remembered(g);button.replaceChildren(glyph(g.icon));
+if(t&&t.icon!==g.icon){const sub=glyph(t.icon);sub.classList.add('last-tool');button.append(sub)};const on=toolState?.group===g.id;button.classList.toggle('active',on);button.setAttribute('aria-pressed',String(on));button.title=g.label+(t?' · '+t.label:' · Open tools');button.setAttribute('aria-label',button.title);chevron.setAttribute('aria-expanded',String(!fly.hidden&&group===g.id))}searchButton.setAttribute('aria-expanded',String(!fly.hidden&&group==='all'))}
 function position(){if(fly.hidden||mobileLayout())return;const r=(anchor||searchButton).getBoundingClientRect(),rail=nav.getBoundingClientRect(),h=fly.offsetHeight;let left=rail.right+8;const w=fly.offsetWidth;if(left+w>innerWidth-10)left=Math.max(10,innerWidth-w-10);let top=Math.max(10,Math.min(r.top,innerHeight-h-10));fly.style.left=left+'px';fly.style.top=top+'px'}
 function dismiss(focus=false){if(fly.hidden)return false;fly.hidden=true;delete document.body.dataset.toolPalette;group=null;syncButtons();if(focus&&anchor?.isConnected)anchor.focus({preventScroll:true});return true}
-function activate(t){if(!t)return;const g=groups.find(g=>g.id===t.group);if(g&&t.id!=='recognition'&&t.id!=='snapshot'&&!t.id.startsWith('frame:')&&t.id!=='arrange'&&t.id!=='history'&&t.id!=='minimap'){recent[g.id]=t.id;try{localStorage.setItem(key,JSON.stringify(recent))}catch{}}dismiss();run(t.id);syncButtons()}
+function activate(t){if(!t)return;
+if(!t.id.startsWith('frame:')){history=[t.id,...history.filter(id=>id!==t.id)].slice(0,4);saveQuick()}const g=groups.find(g=>g.id===t.group);if(g&&t.id!=='recognition'&&t.id!=='snapshot'&&!t.id.startsWith('frame:')&&t.id!=='arrange'&&t.id!=='history'&&t.id!=='minimap'){recent[g.id]=t.id;try{localStorage.setItem(key,JSON.stringify(recent))}catch{}}dismiss();run(t.id);syncButtons()}
 function setIndex(n,scroll=false){if(!rows.length){index=0;return}index=(n+rows.length)%rows.length;for(let i=0;i<rows.length;i++){rows[i].el.classList.toggle('highlighted',i===index);rows[i].el.setAttribute('tabindex',i===index?'0':'-1')}if(scroll){rows[index].el.scrollIntoView({block:'nearest'});if(document.activeElement!==input)rows[index].el.focus({preventScroll:true})}}
-function render(){list.replaceChildren();rows=[];const q=input.value.trim(),all=catalog(),matches=searchTools(q,q||group==='all'?all:all.filter(g=>g.id===group));let previous=null;for(const t of matches){if((group==='all'||q)&&previous!==t.groupLabel){const label=make('div','palette-group-label',t.groupLabel);list.append(label);previous=t.groupLabel}const b=make('button','palette-result');b.type='button';b.append(glyph(t.icon),make('span','palette-result-name',t.label));if(t.id==='recognition')b.append(make('span','palette-key',isRecognition()?'On':'Off'));else if(t.key)b.append(make('kbd','palette-key',t.key));else if(toolState?.id===t.id)b.append(glyph('check'));const i=rows.length;b.onclick=()=>activate(t);b.onmouseenter=()=>setIndex(i);b.onfocus=()=>setIndex(i);rows.push({el:b,t});list.append(b)}if(!rows.length)list.append(make('p','palette-empty','No tools found. Try another search.'));setIndex(0);position()}
+function render(){list.replaceChildren();rows=[];const q=input.value.trim(),all=catalog(),matches=searchTools(q,q||group==='all'?all:all.filter(g=>g.id===group));if(!q&&group==='all'){
+  const top=[];
+  for(const [items,heading] of [[favorites,'Favorites'],[history,'Recent']]){
+    for(const id of items){
+      const i=matches.findIndex(t=>t.id===id);
+      if(i>=0)top.push({...matches.splice(i,1)[0],groupLabel:heading});
+    }
+  }
+  matches.unshift(...top)
+}
+let previous=null;for(const t of matches){if((group==='all'||q)&&previous!==t.groupLabel){const label=make('div','palette-group-label',t.groupLabel);list.append(label);previous=t.groupLabel}const b=make('button','palette-result');b.type='button';b.append(glyph(t.icon),make('span','palette-result-name',t.label));if(t.id==='recognition')b.append(make('span','palette-key',isRecognition()?'On':'Off'));else if(t.key)b.append(make('kbd','palette-key',t.key));else if(toolState?.id===t.id)b.append(glyph('check'));const i=rows.length;b.onclick=()=>activate(t);b.onmouseenter=()=>setIndex(i);b.onfocus=()=>setIndex(i);rows.push({el:b,t});const wrap=make('div','result-row');wrap.append(b);
+if(!t.id.startsWith('frame:')){
+  const saved=favorites.includes(t.id);
+  const star=make('button','save-tool',saved?'★':'☆');
+  star.title=(saved?'Remove from favorites · ':'Add to favorites · ')+t.label;
+  star.setAttribute('aria-label',star.title);star.setAttribute('aria-pressed',String(saved));
+  star.onclick=()=>{favorites=saved?favorites.filter(id=>id!==t.id):[...favorites,t.id];saveQuick();render();input.focus({preventScroll:true})};
+  wrap.append(star)
+}
+list.append(wrap)}if(!rows.length)list.append(make('p','palette-empty','No tools found. Try another search.'));setIndex(0);position()}
 function open(id='all',from=null){if(!fly.hidden&&group===id){dismiss(true);return}group=id;anchor=from||searchButton;fly.hidden=false;document.body.dataset.toolPalette='open';title.textContent=id==='all'?'Find a tool':groups.find(g=>g.id===id)?.label||'Tools';input.value='';render();syncButtons();if(!mobileLayout())input.focus({preventScroll:true});requestAnimationFrame(position)}
 searchButton.onclick=()=>open('all',searchButton);close.onclick=()=>dismiss(true);input.oninput=render;
 fly.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();setIndex(index+(e.key==='ArrowDown'?1:-1),true)}else if(e.key==='Enter'&&e.target===input){e.preventDefault();activate(rows[index]?.t)}else if(e.key==='Escape'){e.preventDefault();dismiss(true)}});
-for(const g of groups){const row=make('div','tool-category');row.dataset.category=g.id;const button=make('button','category-main'),chevron=make('button','category-more');button.type=chevron.type='button';chevron.title='More '+g.label.toLowerCase()+' tools';chevron.setAttribute('aria-label',chevron.title);chevron.setAttribute('aria-controls','tool-palette');chevron.append(glyph('chevron-right'));button.onclick=()=>{if(mobileLayout()){open(g.id,button);return}const t=remembered(g);if(t)activate({...t,group:g.id});else open(g.id,button)};button.oncontextmenu=e=>{e.preventDefault();open(g.id,button)};chevron.onclick=()=>open(g.id,chevron);row.append(button,chevron);nav.append(row);groupButtons.set(g.id,{button,chevron})}
+for(const g of groups){const row=make('div','tool-category');row.dataset.category=g.id;const button=make('button','category-main'),chevron=make('button','category-more');button.type=chevron.type='button';chevron.title='More '+g.label.toLowerCase()+' tools';chevron.setAttribute('aria-label',chevron.title);chevron.setAttribute('aria-controls','tool-palette');chevron.append(glyph('chevron-right'));button.onclick=()=>{if(mobileLayout()){
+ if(g.id==='draw'||g.id==='erase'||g.id==='select'){
+   const t=g.items[0];if(toolState?.id!==t.id){activate({...t,group:g.id});return}
+ }
+ open(g.id,button);return
+}const t=remembered(g);if(t)activate({...t,group:g.id});else open(g.id,button)};button.oncontextmenu=e=>{e.preventDefault();open(g.id,button)};chevron.onclick=()=>open(g.id,chevron);row.append(button,chevron);nav.append(row);groupButtons.set(g.id,{button,chevron})}
 document.addEventListener('pointerdown',e=>{if(!fly.hidden&&!fly.contains(e.target)&&!nav.contains(e.target))dismiss()},true);window.addEventListener('resize',position);nav.addEventListener('scroll',position);window.addEventListener('lesson-tool-search',()=>{if(!fly.hidden&&group==='all'){input.focus({preventScroll:true});input.select()}else open('all',searchButton)});window.addEventListener('lesson-tool-close',()=>dismiss(true));
 syncButtons();return {open,dismiss,setTool:(tool,shape)=>{toolState=groupForTool(tool,shape);if(toolState){const g=groups.find(x=>x.id===toolState.group);if(g?.items.some(t=>t.id===toolState.id)){recent[g.id]=toolState.id;try{localStorage.setItem(key,JSON.stringify(recent))}catch{}}}syncButtons()}}
 }
