@@ -129,7 +129,6 @@ body[data-composer] .lesson-composer{z-index:13}
 body[data-composer] #mobileProperties{visibility:hidden}
 body[data-composer] .context-toolbar{visibility:hidden}
 #lesson-settings-dialog{max-height:calc(var(--visual-height) - 16px)}
-#lesson-settings-dialog .glass.lesson-glass.panel.settings-in-dialog{max-height:calc(var(--visual-height) - 20px)}
 .mobile-keyboard #tool-palette.tool-flyout{top:calc(var(--visual-top) + 6px)!important;bottom:auto;max-height:calc(var(--visual-height) - 12px)}
 }
 @media(orientation:landscape) and (pointer:coarse) and (max-height:600px){
@@ -137,4 +136,35 @@ body[data-composer] .context-toolbar{visibility:hidden}
    left:var(--m-left)!important;transform:none;top:var(--m-top)!important;bottom:auto;width:min(320px,46vw);max-height:calc(var(--visual-height) - 20px)
  }
  .lesson-composer,#editor.lesson-composer{left:auto!important;width:min(340px,calc(100vw - 30px))!important;max-height:calc(var(--visual-height) - 16px)}
+}
+
+/* Keep the canvas stable while the pen is down. */
+@media(max-width:760px),(pointer:coarse) and (max-height:600px){
+  body header.glass.lesson-glass,body #people.glass.lesson-glass,#phoneFrame,#tools.grouped-tools{
+    transition:opacity .14s ease
+  }
+  body.inking :is(header.glass.lesson-glass,#people.glass.lesson-glass,#phoneFrame,#tools.grouped-tools){
+    opacity:0;pointer-events:none;transition-delay:90ms
+  }
+  #lesson-settings-dialog .glass.lesson-glass.panel.settings-in-dialog{
+    max-height:min(78dvh,calc(var(--visual-height) - 20px));padding:14px 16px
+  }
+  #lesson-settings-dialog .panel>h3{margin-bottom:8px;font-size:18px}
+  #lesson-settings-dialog #settings-tabs{margin-bottom:8px}
+  #lesson-settings-dialog #lesson-appearance label{padding:7px 0}
+  body #panel.glass.lesson-glass.panel:not(.settings-in-dialog){
+    max-height:min(54dvh,calc(var(--visual-height) - var(--dock-gap) - 8px));overscroll-behavior:contain
+  }
+  .mobile-keyboard #panel.glass.lesson-glass.panel:not(.settings-in-dialog){
+    top:calc(var(--visual-top) + 6px)!important;bottom:auto;max-height:calc(var(--visual-height) - 12px)
+  }
+  .mobile-keyboard :is(.lesson-composer,#editor.lesson-composer){
+    scroll-padding-bottom:66px;overscroll-behavior:contain
+  }
+  .mobile-keyboard .composer-preview{max-height:80px}
+  .mobile-keyboard .composer-actions{padding:4px 0}
+  #toast{max-width:calc(100vw - 38px);font-size:12px;padding:8px 12px;line-height:1.4;text-align:center}
+}
+@media(prefers-reduced-motion:reduce){
+  body header.glass.lesson-glass,body #people.glass.lesson-glass,#phoneFrame,#tools.grouped-tools{transition:none}
 }

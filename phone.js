@@ -103,6 +103,7 @@ export function installPhoneControls(){
     people.dataset.online=String(e.detail.connected);
     if(body.dataset.phoneSheet==='menu')updateMenu()
   });
+  new MutationObserver(()=>{if(body.dataset.phoneSheet==='menu')updateMenu()}).observe($('status'),{childList:true});
   people.dataset.online=String(/\d+ ms/.test(document.querySelector('.network-latency')?.textContent||''));
   shade.addEventListener('click',dismiss);
   window.addEventListener('keydown',e=>{if(e.key==='Escape')close()});

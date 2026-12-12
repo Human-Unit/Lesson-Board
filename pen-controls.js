@@ -1,9 +1,7 @@
-// Lesson Board v12 — contextual stroke controls.
+// Contextual stroke controls and saved pens.
 import {displayInk,setInk,sourceInk} from './ink.js';
 import {toolContext} from './design-model.js';
 const $=id=>document.getElementById(id);
-const style=document.createElement('link');style.rel='stylesheet';style.href='/toolbar.css';document.head.append(style);
-await import('./realm-v11.js');
 const bar=document.querySelector('.glass.bottom'),tools=$('tools'),width=$('width'),color=$('color'),value=$('widthVal');
 if(bar&&tools&&width&&color&&value){
 const names={select:'Select',pen:'Pen',eraser:'Eraser',text:'Text',latex:'Math',shapes:'Shapes',line:'Line',arrow:'Arrow',image:'Image',sticky:'Sticky note',pan:'Drag',laser:'Laser pointer',highlighter:'Highlighter',objecteraser:'Object eraser'};

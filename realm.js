@@ -1,19 +1,30 @@
+import {installControls} from './controls.js';
+import {installShortcuts} from './keyboard.js';
+import {installStrokeSmoothing} from './stroke-smoothing.js';
 import {installPhoneControls} from './phone.js';
 import {initPrecisionPreferences} from './design-model.js';
 import {installViewport} from './touch-controls.js';
 installViewport();
 initPrecisionPreferences();
 const style=document.createElement('link');style.rel='stylesheet';style.href='/precision.css';document.head.append(style);
-await import('./realm-v16.js');
+function stylesheet(name){
+  const link=document.createElement('link');
+  link.rel='stylesheet';link.href='/'+name+'.css';document.head.append(link)
+}
+stylesheet('settings');
+installControls();
+installShortcuts();
+stylesheet('toolbar');
+installStrokeSmoothing();
+await import('./appearance.js');
+await import('./pen-controls.js');
 // Move the consolidated tokens to the end of the author stylesheet order.
 document.head.append(style);
 
-const extrasStyle=document.createElement('link');extrasStyle.rel='stylesheet';extrasStyle.href='/lesson-tools.css';document.head.append(extrasStyle);
-
+stylesheet('lesson-tools');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
-const paletteStyle=document.createElement('link');paletteStyle.rel='stylesheet';paletteStyle.href='/tool-palette.css';document.head.append(paletteStyle);
-
+stylesheet('tool-palette');
 const mobileStyle=document.querySelector('link[href="/mobile.css"]');if(mobileStyle)document.head.append(mobileStyle);
-const lessonStyle=document.createElement('link');lessonStyle.rel='stylesheet';lessonStyle.href='/classroom.css';document.head.append(lessonStyle);
+stylesheet('classroom');
 installPhoneControls();

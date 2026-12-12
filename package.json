@@ -1,6 +1,6 @@
 {
   "name": "lesson-board",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,6 +8,7 @@
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "2.9.0",
     "ws": "8.18.3"
   }
 }

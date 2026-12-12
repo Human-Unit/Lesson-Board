@@ -9,11 +9,11 @@ npm install
 npm start
 ```
 
-Open http://localhost:3000. Run `npm test` for existing logic tests. Frontend source was recovered from the v17 production deployment. The WebSocket server is a reconstructed compatible implementation based on earlier source; v23 includes local two-session and WebSocket regression checks. The public board has temporary server memory and browser-local storage. MathJax requires connectivity. Icons are bundled locally. See PRODUCT.md and DESIGN.md.
+Open http://localhost:3000. Run `npm test` for existing logic tests. Frontend source was recovered from the v17 production deployment. The WebSocket server is a reconstructed compatible implementation based on earlier source; v23 includes local two-session and WebSocket regression checks. The public board stores shared records in a private Vercel Blob store and local records in the browser. MathJax requires connectivity. Icons are bundled locally. See PRODUCT.md and DESIGN.md.
 
 ## v18 teaching toolkit
 
-Open Math & teaching (⋯) for laser pointer, highlighter, object eraser, line/circle recognition, function plots, measured triangles, fraction diagrams, number lines, percentage bars, virtual ruler/protractor/compass/set square, exercise timer, reveal cards, frames, local lesson history and minimap. Shift-click selects multiple objects; Ctrl/Cmd+A, D, G and Shift+G select all, duplicate, group and ungroup. Copy/cut/paste, locking and layer ordering are in Object actions. Follow participants in their panel. Object locks and hidden answers are UI conveniences, not access control. Local history uses IndexedDB; shared state remains temporary. PWA caches local app assets, not external assets. Browser testing remains required.
+Open Math & teaching (⋯) for laser pointer, highlighter, object eraser, line/circle recognition, function plots, measured triangles, fraction diagrams, number lines, percentage bars, virtual ruler/protractor/compass/set square, exercise timer, reveal cards, frames, local lesson history and minimap. Shift-click selects multiple objects; Ctrl/Cmd+A, D, G and Shift+G select all, duplicate, group and ungroup. Copy/cut/paste, locking and layer ordering are in Object actions. Follow participants in their panel. Object locks and hidden answers are UI conveniences, not access control. Local history uses IndexedDB; shared state persists as of v26. PWA caches local app assets, not external assets. Browser testing remains required.
 
 ## v19 workflow refactor
 Text, formulas and sticky notes use an anchored composer and docked inspector. Math tools use the shared nonmodal form with live preview; simple instruments and triangles insert directly. Search tools, batch eraser history, conditional selection actions, follow/minimap exit controls and improved local snapshot import/export. See docs/V19-REFACTOR-PLAN.md. No browser certification yet.
@@ -48,3 +48,17 @@ Run npm test for logic and local WebSocket checks. The manual release checks are
 - Black, near-black neutral strokes and the default pen appear white on dark paper. This also applies to existing lines, live previews and saved pens. The board retains the source colors so participants can use different canvas themes. Switch back to light paper to see the originals.
 - On phones, tap the color dot for ink and thickness. Tap Search to browse all nine tool groups or type a tool name. Tap the selected pen, eraser or selection tool again to see related tools.
 - Open the top-right menu for Dark mode, zoom, sharing and settings. The shortcut switches the canvas and panels together. Settings → Appearance lets you change them independently. When frames are present, tap the frame counter for navigation.
+
+## v26 · Reliability and touch input
+
+The board is a single shared room. Anyone with the link can read and change it. The storage container is private, but the board is public. Avoid sensitive content.
+
+- The server saves a compressed snapshot of the latest object versions, including deletions, to private Vercel Blob. Production and preview use separate paths. Link a private store to the project so the server receives BLOB_READ_WRITE_TOKEN. Keep the token server-side.
+- Opening the room reads the checkpoint before accepting edits. Live updates go to peers immediately. Saves coalesce over 1.2 seconds, with priority for deletions and history. Wait for **Synced** before closing every client. A hard stop during **Saving board** can leave a recent change on the originating device. Reopening that device lets it reconcile.
+- Conditional writes protect against stale snapshots. Active instances refresh every 15 seconds. Cursors and live previews are still local to each server instance. Shared state is limited to 20,000 records including deletions and 32 MiB before compression. Keep an editable backup of important lessons.
+- IndexedDB stores changed records individually and retains compatibility with v25 data. Imports add a copy with new IDs and preserve position, relative order, groups and locks. Duplicating an object still offsets the new copy.
+- For local restart testing, set LESSON_STATE_FILE to a writable path outside the site directory before running npm start. Without it the development server uses memory. Run npm test for regression checks.
+
+### Code map
+
+The app starts in realm.js. It initializes input and style modules, then loads appearance.js, connection-ui.js, board.js and pen-controls.js. Board interactions live in board.js, viewport math in scene.js, and pointer handling in touch-controls.js. Local recovery and imports live in local-store.js and backup.js. WebSocket transport is in sync.js, server messages in api/ws.js and shared storage in shared-store.js.
