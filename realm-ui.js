@@ -15,16 +15,27 @@ new MutationObserver(gridScale).observe(pattern,{attributes:true,attributeFilter
 function appearance(){const dark=pref.canvas==='dark';document.documentElement.dataset.theme=pref.chrome;document.body.classList.toggle('dark',dark);document.body.classList.toggle('performance',!!pref.performance);document.documentElement.style.setProperty('--accent-custom',pref.accent);document.documentElement.style.setProperty('--purple',pref.accent);document.documentElement.style.setProperty('--paper',dark?'#171820':'#fafafd');const color=dark?'#8b8ca5':'#7b7c95';gridline.setAttribute('stroke',color);gridline.setAttribute('stroke-opacity',dark?'.27':'.22');minor.setAttribute('stroke',color);dotLayer.setAttribute('fill',color);dotLayer.setAttribute('opacity',dark?'.5':'.38');gridline.style.display=pref.pattern==='grid'?'':'none';minor.style.display=pref.pattern==='grid'?'':'none';dotLayer.style.display=pref.pattern==='dots'?'':'none';for(const [s,a]of [[s0,pref.tint/100],[s1,pref.tint/350],[s2,0]]){s.setAttribute('stop-color',pref.accent);s.setAttribute('stop-opacity',a)}gridScale();save()}
 appearance();
 // Add a small control extension to the same native socket. Existing transport keeps ownership of reconnects, ACKs and drawing messages.
-const NativeWebSocket=window.WebSocket;let socket=null,actor=null,me=null;const others=new Map();let lastBring=0;
+let actor=null;const others=new Map();let lastBring=0;
 function control(m){if(m?.kind==='joined')return;if(m?.kind==='presence'&&m.id!==actor&&typeof m.name==='string'){others.set(m.id,{name:m.name,last:Date.now()});return}if(m?.kind==='leave'){others.delete(m.from);return}if(m?.kind==='roster'){for(const id of others.keys())if(!m.peers?.includes(id))others.delete(id);return}if(m?.kind!=='navigate'||m.from===actor||m.target&&m.target!==actor||!pref.allowBring)return;if(!Number.isFinite(m.x)||!Number.isFinite(m.y)||Math.abs(m.x)>1e7||Math.abs(m.y)>1e7)return;if(m.frame){window.dispatchEvent(new CustomEvent('lesson-visit',{detail:m.frame}));return}
 const c=camera(),targetScale=Math.min(5,Math.max(.15,Number(m.zoom)||c.scale));const x=innerWidth/2,y=innerHeight/2;
 if(Math.abs(targetScale-c.scale)>.001)svg.dispatchEvent(new WheelEvent('wheel',{deltaY:-Math.log(targetScale/c.scale)/.004,ctrlKey:true,clientX:x,clientY:y,bubbles:true,cancelable:true}));
 const next=camera();svg.dispatchEvent(new WheelEvent('wheel',{deltaX:next.ox+m.x*next.scale-x,deltaY:next.oy+m.y*next.scale-y,bubbles:true,cancelable:true}));message('Moved to '+(typeof m.name==='string'?m.name.slice(0,40):'participant')+'’s cursor');}
-class BoardSocket extends NativeWebSocket{constructor(url,protocols){super(...(protocols===undefined?[url]:[url,protocols]));let u;try{u=new URL(url,location.href)}catch{}this.lessonBoard=!!u&&u.host===location.host&&u.pathname==='/api/ws';if(this.lessonBoard){socket=this;this.addEventListener('message',e=>{if(socket!==this)return;try{control(JSON.parse(e.data))}catch{}});this.addEventListener('close',()=>{if(socket===this){socket=null;others.clear()}})}}send(data){if(this.lessonBoard&&typeof data==='string')try{let m=JSON.parse(data);if(m.kind==='join')actor=m.from;if(m.kind==='presence'&&m.from===actor)me=m}catch{}return super.send(data)}}
-window.WebSocket=BoardSocket;
+// Share the parsed transport message instead of patching the browser socket.
+window.addEventListener('lesson-control',e=>{
+  actor=e.detail.actor;
+  control(e.detail.message)
+});
 let lastPoint=null;svg.addEventListener('pointermove',e=>{const c=camera();lastPoint={x:(e.clientX-c.ox)/c.scale,y:(e.clientY-c.oy)/c.scale}},{passive:true});
 window.addEventListener('lesson-show-frame',e=>bring(null,e.detail));
-function bring(target=null,frame=null){if(!actor||!socket||socket.readyState!==NativeWebSocket.OPEN){message('Connect to the board before bringing participants');return}if(Date.now()-lastBring<2000){message('Please wait a moment before sending another request');return}lastBring=Date.now();const c=camera(),p=lastPoint||{x:(innerWidth/2-c.ox)/c.scale,y:(innerHeight/2-c.oy)/c.scale};try{socket.send(JSON.stringify({kind:'navigate',from:actor,target,x:p.x,y:p.y,zoom:c.scale,frame,name:me?.name||'Guest'}));message(frame?'Frame shared with online participants':target?'Bring request sent':'Bring request sent to everyone online')}catch{message('Could not send bring request')}}
+function bring(target=null,frame=null){
+  if(Date.now()-lastBring<2000){message('Please wait a moment before sending another request');return}
+  const c=camera(),p=lastPoint||{x:(innerWidth/2-c.ox)/c.scale,y:(innerHeight/2-c.oy)/c.scale};
+  const detail={data:{target,x:p.x,y:p.y,zoom:c.scale,frame},sent:false};
+  window.dispatchEvent(new CustomEvent('lesson-navigate',{detail}));
+  if(!detail.sent){message('Connect to the board before bringing participants');return}
+  lastBring=Date.now();
+  message(frame?'Frame shared with online participants':target?'Bring request sent':'Bring request sent to everyone online')
+}
 import {glyphUrl} from './icons.js';
 function icon(el,n){if(el.dataset.iconAsset===n)return;el.dataset.iconAsset=n;el.style.setProperty('--icon-image',glyphUrl(n));el.classList.add('asset-icon')}
 function setButtonIcon(id,n,label){let b=$(id);if(!b)return;b.title=label;b.setAttribute('aria-label',label);if(!b.querySelector('.asset-icon')){let s=document.createElement('span');s.className='asset-icon';icon(s,n);b.replaceChildren(s)}}

@@ -35,3 +35,10 @@ Finger drawing, two-finger pan/pinch, larger touch targets, scrollable left cate
 - Undo and redo check versions locally and on the server before changing a shared object. A conflicting group is skipped together. Shared history needs a connection and a batch under 4.9 MB. This does not serialize ordinary simultaneous edits. Use the same app version in both tabs.
 
 Run npm test for logic and local WebSocket checks. The manual release checks are in docs/V23-CHECKS.md.
+
+## v24 · Lower-latency collaboration
+
+- Keep the single WebSocket room in one compute region. The project default and vercel.json both use fra1. Check the actual running region with GET /api/ws and Settings → Collaboration.
+- The browser preloads the board modules in parallel. MathJax loads asynchronously. A WebSocket handshake can take up to 20 seconds before the browser retries. A snapshot-end event releases queued edits when the initial server state has arrived.
+- Pointer and ink updates share a 24 ms scheduler. Only the latest pending preview is retained. A preview has at most 144 points and omits stylus pressure. Releasing a stroke queues the complete edit in the same event loop turn, preserving pressure, fidelity and undo.
+- Round-trip time is measured by WebSocket ping and pong. The drawing preview interval and local dispatch time are separate measurements. Network conditions and the client's route affect the end-to-end delay.
