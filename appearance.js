@@ -22,9 +22,8 @@ appearance();
 // Add a small control extension to the same native socket. Existing transport keeps ownership of reconnects, ACKs and drawing messages.
 let actor=null;const others=new Map();let lastBring=0;
 function control(m){if(m?.kind==='joined')return;if(m?.kind==='presence'&&m.id!==actor&&typeof m.name==='string'){others.set(m.id,{name:m.name,last:Date.now()});return}if(m?.kind==='leave'){others.delete(m.from);return}if(m?.kind==='roster'){for(const id of others.keys())if(!m.peers?.includes(id))others.delete(id);return}if(m?.kind!=='navigate'||m.from===actor||m.target&&m.target!==actor||!pref.allowBring)return;if(!Number.isFinite(m.x)||!Number.isFinite(m.y)||Math.abs(m.x)>1e7||Math.abs(m.y)>1e7)return;if(m.frame){window.dispatchEvent(new CustomEvent('lesson-visit',{detail:m.frame}));return}
-const c=camera(),targetScale=Math.min(5,Math.max(.15,Number(m.zoom)||c.scale));const x=innerWidth/2,y=innerHeight/2;
-if(Math.abs(targetScale-c.scale)>.001)svg.dispatchEvent(new WheelEvent('wheel',{deltaY:-Math.log(targetScale/c.scale)/.004,ctrlKey:true,clientX:x,clientY:y,bubbles:true,cancelable:true}));
-const next=camera();svg.dispatchEvent(new WheelEvent('wheel',{deltaX:next.ox+m.x*next.scale-x,deltaY:next.oy+m.y*next.scale-y,bubbles:true,cancelable:true}));message('Moved to '+(typeof m.name==='string'?m.name.slice(0,40):'participant')+'’s cursor');}
+window.dispatchEvent(new CustomEvent('lesson-move-viewport',{detail:m}));
+message('Moved to '+(typeof m.name==='string'?m.name.slice(0,40):'participant')+'’s cursor');}
 // Share the parsed transport message instead of patching the browser socket.
 window.addEventListener('lesson-control',e=>{
   actor=e.detail.actor;

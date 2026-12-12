@@ -104,6 +104,9 @@ export function installPhoneControls(){
     if(body.dataset.phoneSheet==='menu')updateMenu()
   });
   new MutationObserver(()=>{if(body.dataset.phoneSheet==='menu')updateMenu()}).observe($('status'),{childList:true});
+  new MutationObserver(()=>{
+    if(body.dataset.phoneSheet==='menu')$('phone-reset').textContent=$('reset').textContent
+  }).observe($('reset'),{childList:true});
   people.dataset.online=String(/\d+ ms/.test(document.querySelector('.network-latency')?.textContent||''));
   shade.addEventListener('click',dismiss);
   window.addEventListener('keydown',e=>{if(e.key==='Escape')close()});

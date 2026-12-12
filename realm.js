@@ -27,4 +27,5 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch
 stylesheet('tool-palette');
 const mobileStyle=document.querySelector('link[href="/mobile.css"]');if(mobileStyle)document.head.append(mobileStyle);
 stylesheet('classroom');
+stylesheet('interface-motion');
 installPhoneControls();

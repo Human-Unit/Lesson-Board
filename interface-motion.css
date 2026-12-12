@@ -1,0 +1,97 @@
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.performance) {
+    --ui-motion-time: 160ms;
+    --ui-motion-ease: cubic-bezier(.2,.75,.25,1);
+  }
+
+  body:not(.performance) #paper { transition: fill 180ms var(--ui-motion-ease); }
+  body:not(.performance) #accentWash stop { transition: stop-color 180ms ease, stop-opacity 180ms ease; }
+
+  body:not(.performance) :is(
+    .glass.lesson-glass button, .tool-flyout button, .lesson-composer button,
+    #lesson-settings-dialog button, .quick-actions button, #phoneMenu button, #frameBar button,
+    #phoneFrame, #followStatus, #minimapClose
+  ) {
+    transition:
+      background-color 130ms ease, color 130ms ease, border-color 130ms ease,
+      box-shadow 130ms ease, scale 120ms var(--ui-motion-ease), opacity 120ms ease;
+  }
+
+  body:not(.performance) :is(.glass.lesson-glass, .tool-flyout, .lesson-composer, .quick-actions, #phoneMenu, #frameBar, #lesson-settings-dialog)
+    button:not(:disabled):active {
+    scale: .96;
+  }
+
+  body:not(.performance) :is(
+    #tool-palette, #panel:not(.settings-in-dialog), .quick-actions, #frameBar, #phoneMenu,
+    #inkControls, #followStatus, #lesson-minimap, #minimapClose, #toast,
+    #lesson-settings-dialog
+  ) {
+    opacity: 1;
+    translate: 0 0;
+    transition: opacity var(--ui-motion-time) var(--ui-motion-ease),
+      translate var(--ui-motion-time) var(--ui-motion-ease),
+      display var(--ui-motion-time) allow-discrete,
+      overlay var(--ui-motion-time) allow-discrete;
+  }
+
+  body:not(.performance) :is(
+    #tool-palette[hidden], #panel[hidden],
+    .quick-actions[hidden], #frameBar[hidden], #inkControls[hidden],
+    #followStatus[hidden], #lesson-minimap[hidden], #minimapClose[hidden],
+    #toast[style*="display: none"], #lesson-settings-dialog:not([open])
+  ) {
+    opacity: 0;
+    translate: 0 4px;
+    pointer-events: none;
+  }
+
+  body:not(.performance) #lesson-settings-dialog::backdrop {
+    transition: opacity var(--ui-motion-time) ease,
+      display var(--ui-motion-time) allow-discrete, overlay var(--ui-motion-time) allow-discrete;
+    opacity: 1;
+  }
+
+  body:not(.performance) #lesson-settings-dialog:not([open])::backdrop { opacity: 0; }
+  body:not(.performance) .lesson-composer:not([hidden]) { animation: composer-appear 160ms var(--ui-motion-ease) both; }
+
+  @starting-style {
+    body:not(.performance) :is(
+      #tool-palette, #panel:not(.settings-in-dialog), .quick-actions, #frameBar, #phoneMenu,
+      #inkControls, #followStatus, #lesson-minimap, #minimapClose, #toast, #lesson-settings-dialog[open]
+    ) { opacity: 0; translate: 0 4px; }
+
+    body:not(.performance) #lesson-settings-dialog[open]::backdrop { opacity: 0; }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and ((max-width:760px) or ((pointer:coarse) and (max-height:600px))) {
+  body:not(.performance) #panel.mobile-properties-collapsed,
+  body:not(.performance):not([data-phone-sheet=menu]) #phoneMenu,
+  body:not(.performance):not([data-phone-sheet=frames]) #frameBar,
+  body:not(.performance):not([data-phone-sheet=ink]) #inkControls {
+    opacity: 0;
+    translate: 0 4px;
+    pointer-events: none;
+  }
+
+  body:not(.performance) #phoneDismiss {
+    opacity: 0;
+    transition: opacity 160ms ease, display 160ms allow-discrete;
+    pointer-events: none;
+  }
+
+  body:not(.performance):is([data-phone-sheet],[data-tool-palette]) #phoneDismiss {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  @starting-style {
+    body:not(.performance):is([data-phone-sheet],[data-tool-palette]) #phoneDismiss { opacity: 0; }
+  }
+}
+
+@keyframes composer-appear {
+  from { opacity: 0; translate: 0 5px; }
+  to { opacity: 1; translate: 0 0; }
+}
