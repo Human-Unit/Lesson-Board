@@ -85,20 +85,19 @@ export function installPhoneControls(){
     if(ink.hidden&&body.dataset.phoneSheet==='ink')close()
   }
   function updateFrame(){
-    const title=frame.children[1],back=frame.lastElementChild;
+    const title=frame.children[1];
     const label=title.hidden?'Return':title.textContent.split('  ')[0];
     frameButton.hidden=frame.hidden;
     frameButton.textContent=label;
     frameButton.title=title.hidden?'Return to my work':title.textContent;
     if(frame.hidden&&body.dataset.phoneSheet==='frames')close();
-    frameButton.dataset.return=String(!back.hidden)
   }
   new MutationObserver(updateFrame).observe(frame,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
   new MutationObserver(updateInk).observe(ink,{attributes:true,attributeFilter:['hidden','data-tool','style']});
   new MutationObserver(()=>{
-    if(body.dataset.composer||body.dataset.toolPalette)close();
+    if(body.dataset.composer||body.dataset.toolPalette||body.dataset.lessonPages)close();
     if(mobileLayout()&&body.dataset.toolPalette)collapsePanel()
-  }).observe(body,{attributes:true,attributeFilter:['data-composer','data-tool-palette']});
+  }).observe(body,{attributes:true,attributeFilter:['data-composer','data-tool-palette','data-lesson-pages']});
   window.addEventListener('lesson-network',e=>{
     people.dataset.online=String(e.detail.connected);
     if(body.dataset.phoneSheet==='menu')updateMenu()

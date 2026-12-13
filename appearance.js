@@ -30,15 +30,19 @@ window.addEventListener('lesson-control',e=>{
   control(e.detail.message)
 });
 let lastPoint=null;svg.addEventListener('pointermove',e=>{const c=camera();lastPoint={x:(e.clientX-c.ox)/c.scale,y:(e.clientY-c.oy)/c.scale}},{passive:true});
-window.addEventListener('lesson-show-frame',e=>bring(null,e.detail));
+window.addEventListener('lesson-show-frame',e=>{e.detail.sent=bring(null,e.detail.id)});
 function bring(target=null,frame=null){
   if(Date.now()-lastBring<2000){message('Please wait a moment before sending another request');return}
   const c=camera(),p=lastPoint||{x:(innerWidth/2-c.ox)/c.scale,y:(innerHeight/2-c.oy)/c.scale};
   const detail={data:{target,x:p.x,y:p.y,zoom:c.scale,frame},sent:false};
   window.dispatchEvent(new CustomEvent('lesson-navigate',{detail}));
-  if(!detail.sent){message('Connect to the board before bringing participants');return}
+  if(!detail.sent){
+    message(detail.waiting?'Wait for this page to sync, then try again':'Connect to the board before bringing participants');
+    return false
+  }
   lastBring=Date.now();
-  message(frame?'Frame shared with online participants':target?'Bring request sent':'Bring request sent to everyone online')
+  message(frame?'Page shown to online participants':target?'Bring request sent':'Bring request sent to everyone online');
+  return true
 }
 import {glyphUrl} from './icons.js';
 function icon(el,n){if(el.dataset.iconAsset===n)return;el.dataset.iconAsset=n;el.style.setProperty('--icon-image',glyphUrl(n));el.classList.add('asset-icon')}

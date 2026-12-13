@@ -95,6 +95,12 @@ const motion=createMotion(m=>{
 });
 function cursor(m){motion.push(m)}
 function navigate(e){
+  const frame=e.detail.data.frame;
+  if(frame&&joined&&(initialSync||!serverVersions.has(frame))){
+    e.detail.waiting=true;
+    flush();
+    return
+  }
   if(joined&&send({kind:'navigate',...e.detail.data}))e.detail.sent=true;
 }
 window.addEventListener('lesson-navigate',navigate);
