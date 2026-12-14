@@ -27,6 +27,7 @@ export function installPhoneControls(){
   const style=button(nav,'phoneStyle','Ink and size',null,()=>toggle('ink'));
   const frameButton=button(body,'phoneFrame','Frame controls',null,()=>toggle('frames'));
   const triggers={menu:more,ink:style,frames:frameButton};
+  props.style.setProperty('--properties-icon',glyphUrl('settings-2'));
   nav.append(props);
   more.setAttribute('aria-controls',menu.id);
   frameButton.setAttribute('aria-controls',frame.id);

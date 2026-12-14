@@ -30,13 +30,98 @@ groups.forEach((g,i)=>{
  const b=make('button','phone-category');b.type='button';
  b.append(glyph(g.icon),make('span','',names[i]));b.onclick=()=>open(g.id,searchButton);directory.append(b)
 });
+const instrumentRail=make('div','phone-instrument-rail');
+const instrumentStrip=make('div','phone-instrument-strip');
+instrumentStrip.setAttribute('role','group');
+instrumentStrip.setAttribute('aria-label','Swipeable instruments and tools');
+const instruments=groups.find(g=>g.id==='instruments');
+const instrumentButtons=[
+  ['math:ruler','Ruler'],
+  ['math:compass','Compass'],
+  ['math:protractor','Protractor'],
+  ['math:setsquare','Set square']
+];
+function addStripButton(label,icon,onClick) {
+  const button=make('button','phone-strip-button');
+  button.type='button';
+  button.append(glyph(icon),make('span','phone-strip-label',label));
+  button.onclick=onClick;
+  instrumentStrip.append(button);
+  return button;
+}
+for(const [id,label] of instrumentButtons) {
+  const item=instruments.items.find(tool=>tool.id===id);
+  addStripButton(label,item.icon,()=>activate({...item,group:instruments.id})).dataset.instrument=id;
+}
+for(const [id,label] of [['geometry','Shapes'],['math','Math'],['content','Content'],['teaching','Teaching']]) {
+  const category=groups.find(g=>g.id===id);
+  const button=addStripButton(label,category.icon,()=>open(id,button));
+  button.dataset.phoneCategory=id;
+  button.setAttribute('aria-controls','tool-palette');
+  button.setAttribute('aria-expanded','false');
+}
+instrumentRail.append(instrumentStrip);
+nav.append(instrumentRail);
+
+// Native scrolling handles touch and trackpads. Ignore any click delivered
+// after the strip was dragged, including a swipe that started on a tool.
+let press=null;
+instrumentStrip.addEventListener('pointerdown',event=>{
+  press={x:event.clientX,y:event.clientY,scroll:instrumentStrip.scrollLeft};
+});
+instrumentStrip.addEventListener('click',event=>{
+  const start=press;
+  press=null;
+  if(!event.detail||!start)return;
+  if(Math.hypot(event.clientX-start.x,event.clientY-start.y)>10||
+     Math.abs(instrumentStrip.scrollLeft-start.scroll)>3) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+},true);
+function showOverflow() {
+  instrumentRail.toggleAttribute('data-more',
+    instrumentStrip.scrollWidth-instrumentStrip.clientWidth-instrumentStrip.scrollLeft>1);
+}
+instrumentStrip.addEventListener('scroll',showOverflow,{passive:true});
+instrumentStrip.addEventListener('wheel',event=>{
+  if(event.ctrlKey||event.metaKey||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
+  const direction=Math.sign(event.deltaY);
+  if(direction<0&&instrumentStrip.scrollLeft<=0 ||
+     direction>0&&instrumentStrip.scrollLeft+instrumentStrip.clientWidth>=instrumentStrip.scrollWidth-1)return;
+  event.preventDefault();
+  instrumentStrip.scrollLeft+=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?instrumentStrip.clientWidth:1);
+},{passive:false});
+new ResizeObserver(showOverflow).observe(instrumentStrip);
+
 function catalog(){const dynamic=frames().map(f=>({id:'frame:'+f.id,label:f.label||'Untitled frame',icon:'frame',key:'',aliases:'lesson frame navigate jump'}));return groups.map(g=>g.id==='board'?{...g,items:[...g.items.filter(t=>t.id!=='frames'),...dynamic]}:g)}
 function remembered(g){return g.items.find(t=>t.id===recent[g.id])||g.items.find(t=>t.id===g.defaultId)||null}
-function syncButtons(){for(const g of groups){const {button,chevron}=groupButtons.get(g.id),t=remembered(g);const onMobile=mobileLayout(),onGroup=toolState?.group===g.id;
-const fixed=['select','draw','erase'].includes(g.id);
-button.parentElement.classList.toggle('phone-active',onGroup);
-button.replaceChildren(glyph(onMobile&&onGroup&&t?t.icon:g.icon));
-if(t&&t.icon!==g.icon){const sub=glyph(t.icon);sub.classList.add('last-tool');button.append(sub)};const on=toolState?.group===g.id;button.classList.toggle('active',on);button.setAttribute('aria-pressed',String(on));button.title=onMobile&&fixed&&!onGroup?g.items[0].label:g.label+(t?' · '+t.label:' · Open tools');button.setAttribute('aria-label',button.title);chevron.setAttribute('aria-expanded',String(!fly.hidden&&group===g.id))}searchButton.setAttribute('aria-expanded',String(!fly.hidden&&group==='all'))}
+function syncButtons() {
+  const onMobile=mobileLayout();
+  for(const g of groups) {
+    const {button,chevron}=groupButtons.get(g.id);
+    const rememberedTool=remembered(g);
+    const fixed=onMobile&&['select','draw','erase'].includes(g.id);
+    const active=fixed?toolState?.id===g.defaultId:toolState?.group===g.id;
+    button.replaceChildren(glyph(g.icon));
+    if(!fixed&&rememberedTool&&rememberedTool.icon!==g.icon) {
+      const sub=glyph(rememberedTool.icon);
+      sub.classList.add('last-tool');
+      button.append(sub);
+    }
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+    button.title=fixed?g.items[0].label:g.label+(rememberedTool?' · '+rememberedTool.label:' · Open tools');
+    button.setAttribute('aria-label',button.title);
+    chevron.setAttribute('aria-expanded',String(!fly.hidden&&group===g.id));
+  }
+  for(const button of instrumentStrip.querySelectorAll('[data-phone-category]')) {
+    const expanded=!fly.hidden&&group===button.dataset.phoneCategory;
+    button.setAttribute('aria-expanded',String(expanded));
+    button.classList.toggle('active',expanded||toolState?.group===button.dataset.phoneCategory);
+  }
+  searchButton.setAttribute('aria-expanded',String(!fly.hidden&&group==='all'));
+}
 function position(){if(fly.hidden||mobileLayout())return;const r=(anchor||searchButton).getBoundingClientRect(),rail=nav.getBoundingClientRect(),h=fly.offsetHeight;let left=rail.right+8;const w=fly.offsetWidth;if(left+w>innerWidth-10)left=Math.max(10,innerWidth-w-10);let top=Math.max(10,Math.min(r.top,innerHeight-h-10));fly.style.left=left+'px';fly.style.top=top+'px'}
 function dismiss(focus=false){if(fly.hidden)return false;fly.hidden=true;delete document.body.dataset.toolPalette;group=null;syncButtons();if(focus&&anchor?.isConnected)anchor.focus({preventScroll:true});return true}
 function activate(t){if(!t)return;
