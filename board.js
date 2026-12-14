@@ -548,6 +548,12 @@ function quickEdits(s){
   const rect=objectNodes.get(s.id)?.el.getBoundingClientRect();
   if(!rect||rect.bottom<0||rect.top>innerHeight||rect.right<0||rect.left>innerWidth){quick.hidden=true;return}
   const a=usableArea(),w=quick.offsetWidth,h=quick.offsetHeight;
+  // Keep destructive actions out of the drawing area between nearby objects.
+  if(!s.math||multiple||s.locked){
+    quick.style.left=Math.max(6,a.x+(a.w-w)/2)+'px';
+    quick.style.top=(mobileLayout()?a.y+a.h-h:a.y)+'px';
+    return
+  }
   const left=Math.max(a.x,Math.min(a.x+a.w-w,rect.x+(rect.width-w)/2));
   const below=rect.bottom+14;
   quick.style.left=Math.min(innerWidth-w-6,left)+'px';
