@@ -33,7 +33,6 @@ button,input,select,textarea{font-family:var(--ui-font)}
 .glass.lesson-glass button:disabled{opacity:.4}
 .glass.lesson-glass .muted,.glass.lesson-glass label,#status{color:var(--ui-muted)}
 .glass.lesson-glass .brand{font-size:14px;letter-spacing:-.02em;font-weight:650;padding:7px 9px}
-.glass.lesson-glass .brand b{color:var(--ui-ink)}
 #status{font-size:12px;padding:0 6px;font-variant-numeric:tabular-nums}
 #people .avatar{width:28px;height:28px;border:1px solid var(--ui-border);font-size:11px}
 #people .row{gap:4px}
