@@ -6,7 +6,7 @@ html,body{overscroll-behavior:none}
 #mobileProperties{display:none}
 #full[hidden]{display:none!important}
 .phone-only,.phone-directory,.phone-back{display:none!important}
-.phone-instrument-rail{display:none}
+.phone-instrument-strip{display:none}
 body.dark .context-toolbar .stroke-sample{background:var(--paper);border-radius:7px}
 body.dark .context-toolbar .swatch[data-color="#303047"]{box-shadow:inset 0 0 0 1px #818795}
 @media(max-width:760px),(pointer:coarse) and (max-height:600px){
@@ -37,7 +37,8 @@ body header.glass.lesson-glass button,body #people.glass.lesson-glass button{
  left:50%!important;top:auto!important;bottom:var(--m-bottom);transform:translateX(-50%);flex-direction:row;
  align-items:center;width:min(560px,calc(100vw - var(--m-left) - var(--m-right)))!important;
  min-height:54px;max-height:none;gap:2px!important;padding:4px!important;border-radius:20px;
- overflow:hidden;z-index:9;transition:none;-webkit-tap-highlight-color:transparent
+ overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;
+ touch-action:pan-x;z-index:9;transition:none;-webkit-tap-highlight-color:transparent
 }
 #tools.grouped-tools .tool-category,#tools.grouped-tools .category-more,#tools.grouped-tools .last-tool{display:none}
 #tools.grouped-tools .tool-category:is([data-category=select],[data-category=draw],[data-category=erase]){
@@ -50,21 +51,8 @@ body header.glass.lesson-glass button,body #people.glass.lesson-glass button{
 #tools.grouped-tools .category-main.active,#tools.grouped-tools .phone-strip-button.active,
 #tools.grouped-tools #mobileProperties[aria-expanded=true]{box-shadow:none;background:var(--ui-selected);color:var(--ui-ink)}
 #tools .palette-icon{width:21px;height:21px}
-#tools .phone-instrument-rail{
- display:block;order:4;flex:1 1 0;min-width:0;position:relative;
- border-inline-start:1px solid var(--ui-border)
-}
 #tools .phone-instrument-strip{
- display:flex;align-items:center;gap:2px;overflow-x:auto;overflow-y:hidden;
- scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x
-}
-#tools .phone-instrument-strip::-webkit-scrollbar{display:none}
-#tools .phone-instrument-rail[data-more] .phone-instrument-strip{
- mask-image:linear-gradient(to right,#000 calc(100% - 10px),transparent)
-}
-#tools .phone-instrument-rail[data-more]::after{
- content:'';position:absolute;right:2px;top:calc(50% - 3px);width:5px;height:5px;
- border:solid var(--ui-muted);border-width:1px 1px 0 0;transform:rotate(45deg);pointer-events:none
+ display:flex;align-items:center;flex:none;gap:2px;border-inline-start:1px solid var(--ui-border)
 }
 #tools.grouped-tools .phone-strip-button{
  display:grid;justify-items:center;align-content:center;gap:2px;flex:0 0 auto;
@@ -73,11 +61,10 @@ body header.glass.lesson-glass button,body #people.glass.lesson-glass button{
 }
 #tools .phone-strip-button .palette-icon{width:17px;height:17px}
 #tools .phone-strip-button:focus-visible{outline:2px solid var(--ui-focus);outline-offset:-3px}
-#tools.grouped-tools .palette-search-button{order:10;position:relative}
+#tools.grouped-tools .palette-search-button{position:relative}
 #tools.grouped-tools .palette-search-button::before{
  content:'';position:absolute;left:-1px;top:12px;height:20px;width:1px;background:var(--ui-border)
 }
-#tools #phoneStyle,#tools #mobileProperties{order:8}
 #phoneStyle::after{
  content:'';width:var(--size);height:var(--size);background:var(--sample);border-radius:50%;
  box-shadow:0 0 0 3px var(--ui-surface),0 0 0 4px var(--ui-border);border:1px solid #8893a966

@@ -30,10 +30,9 @@ groups.forEach((g,i)=>{
  const b=make('button','phone-category');b.type='button';
  b.append(glyph(g.icon),make('span','',names[i]));b.onclick=()=>open(g.id,searchButton);directory.append(b)
 });
-const instrumentRail=make('div','phone-instrument-rail');
 const instrumentStrip=make('div','phone-instrument-strip');
 instrumentStrip.setAttribute('role','group');
-instrumentStrip.setAttribute('aria-label','Swipeable instruments and tools');
+instrumentStrip.setAttribute('aria-label','Instruments and tool groups');
 const instruments=groups.find(g=>g.id==='instruments');
 const instrumentButtons=[
   ['math:ruler','Ruler'],
@@ -60,39 +59,33 @@ for(const [id,label] of [['geometry','Shapes'],['math','Math'],['content','Conte
   button.setAttribute('aria-controls','tool-palette');
   button.setAttribute('aria-expanded','false');
 }
-instrumentRail.append(instrumentStrip);
-nav.append(instrumentRail);
+
 
 // Native scrolling handles touch and trackpads. Ignore any click delivered
 // after the strip was dragged, including a swipe that started on a tool.
 let press=null;
-instrumentStrip.addEventListener('pointerdown',event=>{
-  press={x:event.clientX,y:event.clientY,scroll:instrumentStrip.scrollLeft};
+nav.addEventListener('pointerdown',event=>{
+  press={x:event.clientX,y:event.clientY,scroll:nav.scrollLeft};
 });
-instrumentStrip.addEventListener('click',event=>{
+nav.addEventListener('click',event=>{
   const start=press;
   press=null;
-  if(!event.detail||!start)return;
+  if(!mobileLayout()||!event.detail||!start)return;
   if(Math.hypot(event.clientX-start.x,event.clientY-start.y)>10||
-     Math.abs(instrumentStrip.scrollLeft-start.scroll)>3) {
+     Math.abs(nav.scrollLeft-start.scroll)>3) {
     event.preventDefault();
     event.stopImmediatePropagation();
   }
 },true);
-function showOverflow() {
-  instrumentRail.toggleAttribute('data-more',
-    instrumentStrip.scrollWidth-instrumentStrip.clientWidth-instrumentStrip.scrollLeft>1);
-}
-instrumentStrip.addEventListener('scroll',showOverflow,{passive:true});
-instrumentStrip.addEventListener('wheel',event=>{
-  if(event.ctrlKey||event.metaKey||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
-  const direction=Math.sign(event.deltaY);
-  if(direction<0&&instrumentStrip.scrollLeft<=0 ||
-     direction>0&&instrumentStrip.scrollLeft+instrumentStrip.clientWidth>=instrumentStrip.scrollWidth-1)return;
+nav.addEventListener('wheel',event=>{
+  if(!mobileLayout()||event.ctrlKey||event.metaKey||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
+  const atStart=nav.scrollLeft<=0;
+  const atEnd=nav.scrollLeft+nav.clientWidth>=nav.scrollWidth-1;
+  if((event.deltaY<0&&atStart)||(event.deltaY>0&&atEnd))return;
   event.preventDefault();
-  instrumentStrip.scrollLeft+=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?instrumentStrip.clientWidth:1);
+  const unit=event.deltaMode===1?16:event.deltaMode===2?nav.clientWidth:1;
+  nav.scrollLeft+=event.deltaY*unit;
 },{passive:false});
-new ResizeObserver(showOverflow).observe(instrumentStrip);
 
 function catalog(){const dynamic=frames().map(f=>({id:'frame:'+f.id,label:f.label||'Untitled frame',icon:'frame',key:'',aliases:'lesson frame navigate jump'}));return groups.map(g=>g.id==='board'?{...g,items:[...g.items.filter(t=>t.id!=='frames'),...dynamic]}:g)}
 function remembered(g){return g.items.find(t=>t.id===recent[g.id])||g.items.find(t=>t.id===g.defaultId)||null}
@@ -160,9 +153,20 @@ for(const g of groups){const row=make('div','tool-category');row.dataset.categor
  }
  open(g.id,button);return
 }const t=remembered(g);if(t)activate({...t,group:g.id});else open(g.id,button)};button.oncontextmenu=e=>{e.preventDefault();open(g.id,button)};chevron.onclick=()=>open(g.id,chevron);row.append(button,chevron);nav.append(row);groupButtons.set(g.id,{button,chevron})}
-document.addEventListener('pointerdown',e=>{if(!fly.hidden&&!fly.contains(e.target)&&!nav.contains(e.target))dismiss()},true);let compact=mobileLayout();
+nav.append(instrumentStrip);
+document.addEventListener('pointerdown',e=>{if(!fly.hidden&&!fly.contains(e.target)&&!nav.contains(e.target))dismiss()},true);
+function positionSearch(compact){
+  if(compact)nav.append(searchButton);
+  else nav.prepend(searchButton);
+}
+let compact=mobileLayout();
+positionSearch(compact);
 window.addEventListener('resize',()=>{
- if(compact!==mobileLayout()){compact=mobileLayout();if(!fly.hidden)render()}
+ if(compact!==mobileLayout()){
+   compact=mobileLayout();
+   positionSearch(compact);
+   if(!fly.hidden)render();
+ }
  position();syncButtons()
 });nav.addEventListener('scroll',position);window.addEventListener('lesson-tool-search',()=>{if(!fly.hidden&&group==='all'){input.focus({preventScroll:true});input.select()}else open('all',searchButton)});window.addEventListener('lesson-tool-close',()=>dismiss(true));
 syncButtons();return {open,dismiss,setTool:(tool,shape)=>{toolState=groupForTool(tool,shape);if(toolState){const g=groups.find(x=>x.id===toolState.group);if(g?.items.some(t=>t.id===toolState.id)){recent[g.id]=toolState.id;try{localStorage.setItem(key,JSON.stringify(recent))}catch{}}}syncButtons()}}
