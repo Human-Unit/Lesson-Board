@@ -27,3 +27,28 @@
 .lesson-history svg{display:block;margin:8px 0;background:var(--paper);border-radius:6px}
 #panel details summary{cursor:pointer}
 @media(max-width:1330px) and (min-width:761px){#frameBar:not([hidden])~#followStatus{top:134px}}
+
+.board-menu{
+ position:fixed;z-index:1000;box-sizing:border-box;width:min(230px,calc(100vw - 16px));
+ max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain;
+ padding:5px;background:var(--ui-surface);color:var(--ui-ink);border:1px solid var(--ui-border);
+ border-radius:12px;box-shadow:0 6px 24px #10182026;font:13px var(--ui-font)
+}
+.board-menu .menu-title,.quick-actions .object-name{padding:6px 10px;color:var(--ui-muted);font-weight:600;font-size:12px;white-space:nowrap}
+.board-menu [role=group]+[role=group]{border-top:1px solid var(--ui-border);margin-top:4px;padding-top:4px}
+.board-menu button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:32px;
+ padding:6px 10px;border-radius:7px;text-align:left;background:none;color:inherit;font:inherit}
+.board-menu button:is(:hover,:focus-visible){background:var(--ui-hover)}
+.board-menu kbd{color:var(--ui-muted);font:12px var(--ui-font)}
+.board-menu .menu-delete,.quick-actions .menu-delete{color:#b02839}
+body.dark :is(.board-menu,.quick-actions) .menu-delete{color:#ff939e}
+@media(pointer:coarse){
+ .board-menu button{min-height:42px}
+ .board-menu kbd{display:none}
+ .board-menu{max-height:calc(100dvh - 92px);margin-top:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.performance) .board-menu:not([hidden]){animation:board-menu-in 120ms ease-out}
+ @keyframes board-menu-in{from{opacity:0;transform:translateY(3px)}}
+}
+body:has(.board-menu:not([hidden])) .quick-actions{visibility:hidden}

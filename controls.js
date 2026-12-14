@@ -4,12 +4,13 @@ export const DEFAULT_CONTROLS=Object.freeze({panButton:'both',wheelMode:'pan',wh
 export function normalizeControls(input={}){const v=input&&typeof input==='object'?input:{};return {panButton:['middle','right','both'].includes(v.panButton)?v.panButton:DEFAULT_CONTROLS.panButton,wheelMode:['pan','zoom'].includes(v.wheelMode)?v.wheelMode:DEFAULT_CONTROLS.wheelMode,wheelSpeed:[.5,.75,1,1.25,1.5,2].includes(Number(v.wheelSpeed))?Number(v.wheelSpeed):1,invertWheel:v.invertWheel===true}}
 export function canPan(button,pref){return button===1&&(pref.panButton==='middle'||pref.panButton==='both')||button===2&&(pref.panButton==='right'||pref.panButton==='both')}
 export function wheelAction(e,pref,viewportHeight=800){const unit=e.deltaMode===1?16:e.deltaMode===2?viewportHeight:1;const factor=unit*pref.wheelSpeed*(pref.invertWheel?-1:1);const zoom=!!(e.ctrlKey||e.metaKey||pref.wheelMode==='zoom'&&!e.shiftKey);let x=(Number(e.deltaX)||0)*factor,y=(Number(e.deltaY)||0)*factor;if(zoom)return {deltaX:0,deltaY:Math.max(-180,Math.min(180,y)),ctrlKey:true};if(e.shiftKey&&x===0){x=y;y=0}return {deltaX:x||0,deltaY:y||0,ctrlKey:false}}
+export function rightDrag(d,e){return Math.hypot(e.clientX-d.x,e.clientY-d.y)>4}
 export function panDelta(previous,current){return {deltaX:previous.x-current.x,deltaY:previous.y-current.y}}
 // Coalesce camera events per animation frame while preserving zoom anchors and order.
 export function createCameraBatch(request,cancel,apply){let pending=[],frame=null;function flush(){if(frame!==null){cancel(frame);frame=null}const work=pending;pending=[];for(const item of work)apply(item.data,item.point)}function push(data,point){if(!data.deltaX&&!data.deltaY)return;const last=pending.at(-1);const same=last&&last.data.ctrlKey===data.ctrlKey&&(!data.ctrlKey||(last.point.clientX===point.clientX&&last.point.clientY===point.clientY));if(same){last.data.deltaX+=data.deltaX;last.data.deltaY+=data.deltaY;last.point=point}else pending.push({data:{...data},point:{clientX:point.clientX,clientY:point.clientY}});if(frame===null)frame=request(()=>{frame=null;flush()})}return {push,flush}}
 
 const key='lesson-controls-v14';
-export function installControls(){const $=id=>document.getElementById(id),board=$('board'),panel=$('panel');if(!board||!panel)return;let prefs;try{prefs=normalizeControls(JSON.parse(localStorage.getItem(key)||'{}'))}catch{prefs=normalizeControls()}let drag=null,forwarding=false,lastRightPan=0;let activeTab='appearance',network=null;
+export function installControls(){const $=id=>document.getElementById(id),board=$('board'),panel=$('panel');if(!board||!panel)return;let prefs;try{prefs=normalizeControls(JSON.parse(localStorage.getItem(key)||'{}'))}catch{prefs=normalizeControls()}let drag=null,forwarding=false;let activeTab='appearance',network=null;
 try{const t=localStorage.getItem('lesson-settings-tab');if(['appearance','controls','advanced','collaboration'].includes(t))activeTab=t;else if(t==='board')activeTab='advanced'}catch{}
 function store(){try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}}
 function save(k,v){prefs=normalizeControls({...prefs,[k]:v});store()}
@@ -17,14 +18,50 @@ function emitWheel(data,e){forwarding=true;try{board.dispatchEvent(new WheelEven
 const cameraBatch=createCameraBatch(requestAnimationFrame,cancelAnimationFrame,emitWheel);
 function suppress(e){e.preventDefault();e.stopImmediatePropagation()}
 function onCanvas(e){return e.target instanceof Node&&board.contains(e.target)}
-function finish(){cameraBatch.flush();if(!drag)return;const d=drag;drag=null;board.style.cursor=d.cursor;if(d.button===2)lastRightPan=Date.now();try{if(board.hasPointerCapture(d.id))board.releasePointerCapture(d.id)}catch{}}
-window.addEventListener('pointerdown',e=>{if(onCanvas(e))cameraBatch.flush();if(!onCanvas(e)||e.pointerType==='touch'||e.pointerType==='pen'||![1,2].includes(e.button))return;if(drag){suppress(e);return}if(!canPan(e.button,prefs)){if(e.button===1)suppress(e);return}if((e.buttons&1)!==0)return;suppress(e);drag={id:e.pointerId,button:e.button,x:e.clientX,y:e.clientY,cursor:board.style.cursor};board.style.cursor='grabbing';if(e.button===2)lastRightPan=Date.now();try{board.setPointerCapture(e.pointerId)}catch{}},true);
-window.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const mask=drag.button===1?4:2;if(!(e.buttons&mask)){finish();return}const d=panDelta(drag,{x:e.clientX,y:e.clientY});drag.x=e.clientX;drag.y=e.clientY;if(d.deltaX||d.deltaY)cameraBatch.push({...d,ctrlKey:false},{clientX:e.clientX,clientY:e.clientY});e.preventDefault()},true);
-window.addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id){const button=drag.button,mask=button===1?4:2;if(e.button===button||!(e.buttons&mask)){suppress(e);finish()}}},true);
+function finish(release){
+  cameraBatch.flush();
+  if(!drag)return;
+  const d=drag;drag=null;board.style.cursor=d.cursor;
+  try{if(board.hasPointerCapture(d.id))board.releasePointerCapture(d.id)}catch{}
+  if(d.button===2&&release?.button===2&&!d.moved&&!rightDrag(d,release)){
+    board.dispatchEvent(new CustomEvent('lesson-board-menu',{detail:{clientX:d.x,clientY:d.y}}))
+  }
+}
+window.addEventListener('pointerdown',e=>{
+  if(!onCanvas(e))return;
+  cameraBatch.flush();
+  if(e.pointerType==='touch'||![1,2].includes(e.button))return;
+  if(drag){suppress(e);return}
+  if((e.buttons&1)!==0)return;
+  suppress(e);
+  const pan=canPan(e.button,prefs);
+  if(!pan&&e.button===1)return;
+  drag={id:e.pointerId,button:e.button,x:e.clientX,y:e.clientY,pan,cursor:board.style.cursor};
+  if(e.button===1)board.style.cursor='grabbing';
+  try{board.setPointerCapture(e.pointerId)}catch{}
+},true);
+window.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  if(!(e.buttons&(drag.button===1?4:2))){finish();return}
+  if(drag.button===2&&!drag.moved&&!rightDrag(drag,e))return;
+  if(!drag.moved)window.dispatchEvent(new Event('lesson-pan-start'));
+  drag.moved=true;
+  if(!drag.pan)return;
+  board.style.cursor='grabbing';
+  const d=panDelta(drag,{x:e.clientX,y:e.clientY});
+  drag.x=e.clientX;drag.y=e.clientY;
+  if(d.deltaX||d.deltaY)cameraBatch.push({...d,ctrlKey:false},e);
+  e.preventDefault()
+},true);
+window.addEventListener('pointerup',e=>{
+  if(drag&&e.pointerId===drag.id&&(e.button===drag.button||!(e.buttons&(drag.button===1?4:2)))){
+    suppress(e);finish(e)
+  }
+},true);
 window.addEventListener('pointercancel',e=>{if(drag?.id===e.pointerId)finish()},true);
 board.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)finish()});
 window.addEventListener('blur',finish);document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()});
-board.addEventListener('contextmenu',e=>{if(canPan(2,prefs)||Date.now()-lastRightPan<700)e.preventDefault()});
+board.addEventListener('contextmenu',e=>{e.preventDefault()});
 board.addEventListener('auxclick',e=>{if(e.button===1||e.button===2&&canPan(2,prefs))e.preventDefault()});
 window.addEventListener('wheel',e=>{if(forwarding||!e.isTrusted||!onCanvas(e))return;const a=wheelAction(e,prefs,innerHeight);suppress(e);cameraBatch.push(a,{clientX:e.clientX,clientY:e.clientY})},{capture:true,passive:false});
 const tabs=[
@@ -84,9 +121,9 @@ function note(t){return make('p','settings-note',t)}
 function field(root,title,description,options,value,onchange){const label=make('label','control-setting');const text=make('div','control-label',title);if(description)text.append(note(description));label.append(text);const select=make('select','control-select');select.setAttribute('aria-label',title);for(const [v,n]of options){let o=make('option',null,n);o.value=v;select.append(o)}select.value=String(value);select.onchange=()=>onchange(select.value);label.append(select);root.append(label);return select}
 function button(text,fn){const b=make('button','settings-action',text);b.type='button';b.onclick=fn;return b}
 function title(text){return make('h4','settings-subheading',text)}
-function controlsSection(){const section=make('section','settings-section');section.id='control-options';section.dataset.settingsGroup='controls';section.append(title('Navigation'));const mode=field(section,'Mouse drag','Pan while keeping your current tool.',[['both','Middle + right'],['middle','Middle button'],['right','Right button']],prefs.panButton,v=>save('panButton',v));const wheel=field(section,'Mouse wheel','Ctrl + wheel zooms. Shift + wheel pans horizontally.',[['pan','Pan canvas'],['zoom','Zoom at cursor']],prefs.wheelMode,v=>save('wheelMode',v));const speed=field(section,'Wheel sensitivity','Adjust scrolling and zoom speed.',[[.5,'0.5×'],[.75,'0.75×'],[1,'1×'],[1.25,'1.25×'],[1.5,'1.5×'],[2,'2×']],prefs.wheelSpeed,v=>save('wheelSpeed',+v));const reverse=make('label','control-setting control-toggle');const tx=make('span',null,'Reverse wheel direction');const check=make('input');check.type='checkbox';check.checked=prefs.invertWheel;check.onchange=()=>save('invertWheel',check.checked);reverse.append(tx,check);section.append(reverse);
+function controlsSection(){const section=make('section','settings-section');section.id='control-options';section.dataset.settingsGroup='controls';section.append(title('Navigation'));const mode=field(section,'Mouse drag','Right-click for options. Drag to pan.',[['both','Middle + right'],['middle','Middle button'],['right','Right button']],prefs.panButton,v=>save('panButton',v));const wheel=field(section,'Mouse wheel','Ctrl + wheel zooms. Shift + wheel pans horizontally.',[['pan','Pan canvas'],['zoom','Zoom at cursor']],prefs.wheelMode,v=>save('wheelMode',v));const speed=field(section,'Wheel sensitivity','Adjust scrolling and zoom speed.',[[.5,'0.5×'],[.75,'0.75×'],[1,'1×'],[1.25,'1.25×'],[1.5,'1.5×'],[2,'2×']],prefs.wheelSpeed,v=>save('wheelSpeed',+v));const reverse=make('label','control-setting control-toggle');const tx=make('span',null,'Reverse wheel direction');const check=make('input');check.type='checkbox';check.checked=prefs.invertWheel;check.onchange=()=>save('invertWheel',check.checked);reverse.append(tx,check);section.append(reverse);
 section.append(button('Reset control preferences',()=>{finish();prefs=normalizeControls();store();mode.value=prefs.panButton;wheel.value=prefs.wheelMode;speed.value=String(prefs.wheelSpeed);check.checked=prefs.invertWheel}));
-const shortcuts=make('details','settings-shortcuts');const summary=make('summary',null,'Keyboard shortcuts');shortcuts.append(summary);const list=make('div','shortcut-list');for(const [n,k]of [['Pen','P'],['Drag canvas','V'],['Select / move object','Q'],['Temporary pan','Space'],['Eraser','E'],['Text','T'],['Math / LaTeX','M'],['Shapes','S'],['Line','L'],['Arrow','A'],['Image','I'],['Sticky note','N'],['Bring participants','B'],['Undo','Ctrl + Z'],['Redo','Ctrl + Y'],['Redo (alternative)','Ctrl + Shift + Z'],['Delete selection','Delete'],['Deselect','Esc'],['Zoom','Ctrl + wheel']]){const row=make('div','shortcut-row');row.append(make('span',null,n),make('kbd',null,k));list.append(row)}shortcuts.append(list);section.append(shortcuts,note('Applies to this browser.'));return section}
+const shortcuts=make('details','settings-shortcuts');const summary=make('summary',null,'Keyboard shortcuts');shortcuts.append(summary);const list=make('div','shortcut-list');for(const [n,k]of [['Pen','P'],['Drag canvas','V'],['Select / move object','Q'],['Select one group member','Alt + click'],['Object menu','Shift + F10'],['Temporary pan','Space'],['Eraser','E'],['Text','T'],['Math / LaTeX','M'],['Shapes','S'],['Line','L'],['Arrow','A'],['Image','I'],['Sticky note','N'],['Bring participants','B'],['Undo','Ctrl + Z'],['Redo','Ctrl + Y'],['Redo (alternative)','Ctrl + Shift + Z'],['Delete selection','Delete'],['Deselect','Esc'],['Zoom','Ctrl + wheel']]){const row=make('div','shortcut-row');row.append(make('span',null,n),make('kbd',null,k));list.append(row)}shortcuts.append(list);section.append(shortcuts,note('Applies to this browser.'));return section}
 function collaborationSection(){const section=make('section','settings-section');section.id='collaboration-options';section.dataset.settingsGroup='collaboration';section.append(title('Live collaboration'));const status=make('p','settings-connection','Checking connection…');status.id='settings-connection';section.append(status,button('Open participant and follow settings',()=>$('participants')?.click()),note('Adjust your name, viewport-follow permissions, and reconnect from the participant panel.'));return section}
 function updateNetwork(){const el=$('settings-connection');if(!el||panel.hidden||activeTab!=='collaboration')return;const text=network?$('status').textContent+(Number.isFinite(network.rtt)?' · '+Math.round(network.rtt)+' ms':'')+(network.region?' · '+network.region:''):$('status')?.textContent||'Connection status unavailable';if(el.textContent!==text)el.textContent=text;el.dataset.connected=String(!!network?.connected)}
 window.addEventListener('lesson-network',e=>{network=e.detail;updateNetwork()});
