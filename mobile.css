@@ -149,7 +149,6 @@ body[data-composer] .lesson-composer{z-index:13}
 .composer-hint{display:none}
 body[data-composer] #mobileProperties{visibility:hidden}
 body[data-composer] .context-toolbar{visibility:hidden}
-#lesson-settings-dialog{max-height:calc(var(--visual-height) - 16px)}
 .mobile-keyboard #tool-palette.tool-flyout{top:calc(var(--visual-top) + 6px)!important;bottom:auto;max-height:calc(var(--visual-height) - 12px)}
 }
 @media(orientation:landscape) and (pointer:coarse) and (max-height:600px){
@@ -167,12 +166,6 @@ body[data-composer] .context-toolbar{visibility:hidden}
   body.inking :is(header.glass.lesson-glass,#people.glass.lesson-glass,#phoneFrame,#tools.grouped-tools){
     opacity:0;pointer-events:none;transition-delay:90ms
   }
-  #lesson-settings-dialog .glass.lesson-glass.panel.settings-in-dialog{
-    max-height:min(78dvh,calc(var(--visual-height) - 20px));padding:14px 16px
-  }
-  #lesson-settings-dialog .panel>h3{margin-bottom:8px;font-size:18px}
-  #lesson-settings-dialog #settings-tabs{margin-bottom:8px}
-  #lesson-settings-dialog #lesson-appearance label{padding:7px 0}
   body #panel.glass.lesson-glass.panel:not(.settings-in-dialog){
     max-height:min(54dvh,calc(var(--visual-height) - var(--dock-gap) - 8px));overscroll-behavior:contain
   }
