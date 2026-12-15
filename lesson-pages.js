@@ -95,6 +95,7 @@ export function mountLessonPages({openPage, showPage, addPage, renamePage, moveP
     toggle.setAttribute('aria-expanded', 'false');
     delete document.body.dataset.lessonPages;
     clearRename();
+    queued.clear();
     if (restoreFocus) toggle.focus({preventScroll: true});
   }
 
@@ -106,6 +107,7 @@ export function mountLessonPages({openPage, showPage, addPage, renamePage, moveP
     document.body.dataset.lessonPages = 'open';
     onOpen();
     render();
+    for (const card of visible) queuePreview(card);
     closeButton.focus({preventScroll: true});
   }
 
@@ -128,7 +130,8 @@ export function mountLessonPages({openPage, showPage, addPage, renamePage, moveP
   window.addEventListener('lesson-paper', invalidate);
 
   function paintCard(card) {
-    if (!card.el.isConnected || aside.hidden) return;
+    if (!card.el.isConnected || aside.hidden || !visible.has(card)) return;
+    card.previewDirty = false;
     const page = card.page;
     card.preview.setAttribute('viewBox', [page.x, page.y, page.w, page.h].join(' '));
     const box = {left: page.x, top: page.y, right: page.x + page.w, bottom: page.y + page.h};
@@ -143,6 +146,7 @@ export function mountLessonPages({openPage, showPage, addPage, renamePage, moveP
   }
 
   function queuePreview(card) {
+    if (aside.hidden || !card.previewDirty || !visible.has(card)) return;
     queued.add(card);
     if (!frame) frame = requestAnimationFrame(renderPreview);
   }
@@ -159,8 +163,10 @@ export function mountLessonPages({openPage, showPage, addPage, renamePage, moveP
   }
 
   function invalidate() {
-    if (aside.hidden) return;
-    for (const card of visible) queuePreview(card);
+    for (const card of cards.values()) {
+      card.previewDirty = true;
+      queuePreview(card);
+    }
   }
 
   const visibility = new IntersectionObserver(entries => {
@@ -228,7 +234,7 @@ export function mountLessonPages({openPage, showPage, addPage, renamePage, moveP
     form.append(input, save, cancel);
     el.append(visit, form, actions);
 
-    const card = {el, visit, preview, label, share, rename, up, down, form, input, page};
+    const card = {el, visit, preview, label, share, rename, up, down, form, input, page, previewDirty: true};
     visit.onclick = () => {
       if (mobileLayout()) close(false);
       openPage(page.id);
@@ -277,7 +283,11 @@ export function mountLessonPages({openPage, showPage, addPage, renamePage, moveP
     const focused = document.activeElement;
     for (const [index, page] of pages.entries()) {
       const card = cards.get(page.id) ?? makeCard(page);
+      const previous = card.page;
+      if (page.x !== previous.x || page.y !== previous.y ||
+          page.w !== previous.w || page.h !== previous.h) card.previewDirty = true;
       card.page = page;
+      queuePreview(card);
       const label = pageTitle(page);
       card.label.textContent = (index + 1) + '. ' + label;
       card.visit.setAttribute('aria-label', 'Open ' + label);
@@ -295,17 +305,26 @@ export function mountLessonPages({openPage, showPage, addPage, renamePage, moveP
     if (focused?.isConnected && aside.contains(focused) && focused !== document.activeElement) {
       focused.focus({preventScroll: true});
     }
-    invalidate();
   }
 
   return {
     aside, close, setCurrent,
-    update(nextPages, nextShapes) {
-      if (shapes === nextShapes) return;
-      pages = nextPages;
+    update(nextPages, nextShapes, changedShapes) {
       shapes = nextShapes;
-      dirty = true;
-      render();
+      if (pages.length !== nextPages.length || nextPages.some((page, index) => page !== pages[index])) {
+        pages = nextPages;
+        dirty = true;
+        render();
+      }
+      if (!changedShapes.length) return;
+      for (const card of cards.values()) {
+        if (!card.previewDirty) {
+          const {x, y, w, h} = card.page;
+          const box = {left:x, top:y, right:x+w, bottom:y+h};
+          card.previewDirty = changedShapes.some(shape => overlaps(shape, box, 8));
+        }
+        queuePreview(card);
+      }
     }
   };
 }
