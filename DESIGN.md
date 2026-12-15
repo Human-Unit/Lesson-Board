@@ -47,6 +47,8 @@ Use the shared CSS variables in [precision.css](precision.css) and the appearanc
 
 ## Editing and collaboration
 
+- Place a sticky note directly at the chosen board point with N or the canvas menu. Focus the note immediately. Enter or clicking away keeps even an empty note. Shift+Enter adds a line. Escape cancels. Double-click or use Edit to change the text. Keep paper color, text color and font size in object properties. Save once per completed edit and preserve a concurrent edit as a separate note.
+
 - Keep text, formula, and diagram editing in the nonmodal composer. Commit on an explicit action. Escape dismisses the editor and preserves draft behavior where supported. Surface loading and invalid formula states next to the input.
 - Select and edit individual shapes, including overlapping ones. Offer the next object through the context menu. On phones, expose object actions through the quick bar and properties through an explicit control.
 - Keep fraction parts equal in horizontal, vertical, square, and circular layouts. While an angle is dragged, update its readout and commit the edit when the gesture ends.

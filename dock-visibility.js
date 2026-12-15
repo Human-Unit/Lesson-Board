@@ -26,10 +26,14 @@ export function installDockVisibility(){
   const pointers=new Set();
   const chrome='header.glass,#people,.glass.zoom,#inkControls,#frameBar,.edge-dock,#phoneFrame,#dock-handle';
   const hovered=chrome.split(',').map(s=>s+':hover').join(',');
+  function hasOpenPanel(){
+    const panel=document.getElementById('panel');
+    return !panel.hidden&&(!mobileLayout()||!panel.classList.contains('mobile-properties-collapsed'))
+  }
   function busy(){
     return document.hidden||pointers.size||body.dataset.toolPalette||body.dataset.composer||
       body.dataset.lessonPages||body.dataset.phoneSheet||
-      document.querySelector('dialog[open],.board-menu:not([hidden]),.stroke-menu:not([hidden]),#panel:not([hidden]):not(.mobile-properties-collapsed)')||
+      hasOpenPanel()||document.querySelector('dialog[open],.board-menu:not([hidden]),.stroke-menu:not([hidden])')||
       document.activeElement?.matches('input,textarea,select,[contenteditable=true],button:focus-visible')||
       (matchMedia('(hover:hover)').matches&&document.querySelector(hovered))
   }
@@ -121,7 +125,7 @@ export function installDockVisibility(){
     if(e.key==='Escape'&&focus){focus=false;apply();activity();return}
     if(e.key!=='Tab'||e.repeat||![body,board,document.documentElement].includes(e.target))return;
     if(!focus&&(body.dataset.toolPalette||body.dataset.composer||body.dataset.lessonPages||body.dataset.phoneSheet||
-       document.querySelector('dialog[open],.board-menu:not([hidden]),.stroke-menu:not([hidden]),#panel:not([hidden]):not(.mobile-properties-collapsed)')))return;
+       hasOpenPanel()||document.querySelector('dialog[open],.board-menu:not([hidden]),.stroke-menu:not([hidden])')))return;
     e.preventDefault();
     focus=!focus;apply();activity()
   });
