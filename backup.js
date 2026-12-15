@@ -8,7 +8,7 @@ export function readBackup(data,valid){
   for(const row of rows){
     if(row?.deleted===true)continue;
     const s=row?.shape;
-    if(!s||!valid(s)||!s.id||s.src&&!/^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(s.src)||
+    if(!s||!valid(s)||!s.id||s.src&&!/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,/.test(s.src)||
        s.math&&JSON.stringify(s.math).length>=12000||JSON.stringify(s).length>4399000){
       skipped++;continue
     }
