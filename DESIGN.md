@@ -53,6 +53,7 @@ Use the shared CSS variables in [precision.css](precision.css) and the appearanc
 - Lesson pages are navigable frames. Organizing or deleting a frame leaves its contents on the canvas. Render thumbnails for visible pages and refresh the ones affected by edits.
 - Follow and show-page actions should give recipients a clear way back to their previous view. Keep guest editing and connection status clear. Label WebSocket round-trip time accurately when showing it.
 - Keep settings grouped into Appearance, Controls, Collaboration, and Advanced. Use a sidebar on desktop and a bottom sheet on phones. Keep category navigation accessible during scrolling. Confirm destructive board-wide actions.
+- Collaboration shows live sync state, participant count, round-trip latency, and server region. Keep name editing and permission to move the viewport inline. Use Participants to choose a person to follow. Keep the edit permission visible beside link sharing.
 - Give icon buttons accessible names, preserve visible keyboard focus, and keep text and cursors legible in both themes. Adapt dark ink for a dark canvas through display colors while preserving the underlying shared ink value.
 
 See [PRODUCT.md](PRODUCT.md) for user goals and [AGENTS.md](AGENTS.md) for verification guidance.

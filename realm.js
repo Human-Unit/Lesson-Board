@@ -13,11 +13,14 @@ function stylesheet(name){
   link.rel='stylesheet';link.href='/'+name+'.css';document.head.append(link)
 }
 stylesheet('settings');
-installControls();
+const sharing={};
+installControls(sharing);
 installShortcuts();
 stylesheet('toolbar');
 installStrokeSmoothing();
-await import('./appearance.js');
+const appearance=await import('./appearance.js');
+sharing.viewport=appearance.viewportSharing;
+sharing.board=(await import('./board.js')).collaboration;
 await import('./pen-controls.js');
 // Move the consolidated tokens to the end of the author stylesheet order.
 document.head.append(style);

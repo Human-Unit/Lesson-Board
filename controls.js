@@ -10,7 +10,7 @@ export function panDelta(previous,current){return {deltaX:previous.x-current.x,d
 export function createCameraBatch(request,cancel,apply){let pending=[],frame=null;function flush(){if(frame!==null){cancel(frame);frame=null}const work=pending;pending=[];for(const item of work)apply(item.data,item.point)}function push(data,point){if(!data.deltaX&&!data.deltaY)return;const last=pending.at(-1);const same=last&&last.data.ctrlKey===data.ctrlKey&&(!data.ctrlKey||(last.point.clientX===point.clientX&&last.point.clientY===point.clientY));if(same){last.data.deltaX+=data.deltaX;last.data.deltaY+=data.deltaY;last.point=point}else pending.push({data:{...data},point:{clientX:point.clientX,clientY:point.clientY}});if(frame===null)frame=request(()=>{frame=null;flush()})}return {push,flush}}
 
 const key='lesson-controls-v14';
-export function installControls(){const $=id=>document.getElementById(id),board=$('board'),panel=$('panel');if(!board||!panel)return;let prefs;try{prefs=normalizeControls(JSON.parse(localStorage.getItem(key)||'{}'))}catch{prefs=normalizeControls()}let drag=null,forwarding=false;let activeTab='appearance',network=null;
+export function installControls(sharing){const $=id=>document.getElementById(id),board=$('board'),panel=$('panel');if(!board||!panel)return;let prefs;try{prefs=normalizeControls(JSON.parse(localStorage.getItem(key)||'{}'))}catch{prefs=normalizeControls()}let drag=null,forwarding=false;let activeTab='appearance',network=null;
 try{const t=localStorage.getItem('lesson-settings-tab');if(['appearance','controls','advanced','collaboration'].includes(t))activeTab=t;else if(t==='board')activeTab='advanced'}catch{}
 function store(){try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}}
 function save(k,v){prefs=normalizeControls({...prefs,[k]:v});store()}
@@ -100,6 +100,7 @@ dialog.addEventListener('click',event=>{
 window.addEventListener('keydown',event=>{
   if(!dialog.open)return;
   event.stopImmediatePropagation();
+  if(event.key==='Enter'&&!event.isComposing&&event.target.matches('.identity-row input'))event.target.blur();
   if(event.key==='Escape'&&!(event.target instanceof HTMLSelectElement)){
     event.preventDefault();
     closeSettings();
@@ -124,8 +125,79 @@ function title(text){return make('h4','settings-subheading',text)}
 function controlsSection(){const section=make('section','settings-section');section.id='control-options';section.dataset.settingsGroup='controls';section.append(title('Navigation'));const mode=field(section,'Mouse drag','Right-click for options. Drag to pan.',[['both','Middle + right'],['middle','Middle button'],['right','Right button']],prefs.panButton,v=>save('panButton',v));const wheel=field(section,'Mouse wheel','Ctrl + wheel zooms. Shift + wheel pans horizontally.',[['pan','Pan canvas'],['zoom','Zoom at cursor']],prefs.wheelMode,v=>save('wheelMode',v));const speed=field(section,'Wheel sensitivity','Adjust scrolling and zoom speed.',[[.5,'0.5×'],[.75,'0.75×'],[1,'1×'],[1.25,'1.25×'],[1.5,'1.5×'],[2,'2×']],prefs.wheelSpeed,v=>save('wheelSpeed',+v));const reverse=make('label','control-setting control-toggle');const tx=make('span',null,'Reverse wheel direction');const check=make('input');check.type='checkbox';check.checked=prefs.invertWheel;check.onchange=()=>save('invertWheel',check.checked);reverse.append(tx,check);section.append(reverse);
 section.append(button('Reset control preferences',()=>{finish();prefs=normalizeControls();store();mode.value=prefs.panButton;wheel.value=prefs.wheelMode;speed.value=String(prefs.wheelSpeed);check.checked=prefs.invertWheel}));
 const shortcuts=make('details','settings-shortcuts');const summary=make('summary',null,'Keyboard shortcuts');shortcuts.append(summary);const list=make('div','shortcut-list');for(const [n,k]of [['Toggle interface on canvas','Tab'],['Pen','P'],['Drag canvas','V'],['Select / move object','Q'],['Select one group member','Alt + click'],['Object menu','Shift + F10'],['Temporary pan','Space'],['Eraser','E'],['Text','T'],['Math / LaTeX','M'],['Shapes','S'],['Line','L'],['Arrow','A'],['Image','I'],['Sticky note','N'],['Bring participants','B'],['Undo','Ctrl + Z'],['Redo','Ctrl + Y'],['Redo (alternative)','Ctrl + Shift + Z'],['Delete selection','Delete'],['Deselect','Esc'],['Zoom','Ctrl + wheel']]){const row=make('div','shortcut-row');row.append(make('span',null,n),make('kbd',null,k));list.append(row)}shortcuts.append(list);section.append(shortcuts,note('Applies to this browser.'));return section}
-function collaborationSection(){const section=make('section','settings-section');section.id='collaboration-options';section.dataset.settingsGroup='collaboration';section.append(title('Live collaboration'));const status=make('p','settings-connection','Checking connection…');status.id='settings-connection';section.append(status,button('Open participant and follow settings',()=>$('participants')?.click()),note('Adjust your name, viewport-follow permissions, and reconnect from the participant panel.'));return section}
-function updateNetwork(){const el=$('settings-connection');if(!el||panel.hidden||activeTab!=='collaboration')return;const text=network?$('status').textContent+(Number.isFinite(network.rtt)?' · '+Math.round(network.rtt)+' ms':'')+(network.region?' · '+network.region:''):$('status')?.textContent||'Connection status unavailable';if(el.textContent!==text)el.textContent=text;el.dataset.connected=String(!!network?.connected)}
+function collaborationSection(){
+  const {board,viewport}=sharing;
+  const section=make('section','settings-section');
+  section.id='collaboration-options';
+  const connection=make('div','connection-summary');
+  const status=make('strong','connection-state');
+  status.id='settings-connection';
+  const heading=make('div','connection-heading');
+  heading.append(status);
+  const stats=make('dl','connection-stats');
+  for(const [key,label] of [['people','People'],['latency','Latency'],['region','Region']]){
+    const metric=make('div'),value=make('dd',null,'—');
+    value.id='connection-'+key;
+    metric.append(make('dt',null,label),value);
+    stats.append(metric)
+  }
+  const feedback=make('span','connection-feedback');
+  feedback.setAttribute('role','status');
+  function action(label,callback,message){
+    const b=button(label,async()=>{
+      const result=await callback();
+      if(result===false||!b.isConnected)return;
+      feedback.textContent=message;
+      clearTimeout(timer);
+      timer=setTimeout(()=>{feedback.textContent=''},2500)
+    });
+    return b
+  }
+  let timer;
+  const actions=make('div','connection-actions');
+  const sync=action('Sync now',board.sync,'Sync requested');
+  sync.id='request-sync';
+  actions.append(sync,action('Reconnect',board.reconnect,'Reconnecting…'));
+  heading.append(feedback);connection.append(heading,stats,actions);
+
+  const identity=make('label','identity-row'),avatar=make('span','guest-badge');
+  avatar.style.setProperty('--guest',board.color);
+  avatar.setAttribute('aria-hidden','true');
+  const name=make('input');name.type='text';name.maxLength=40;
+  name.autocomplete='off';name.value=board.name;
+  name.setAttribute('aria-label','Your name');
+  const initials=()=>{avatar.textContent=Array.from(name.value.trim()).slice(0,2).join('').toUpperCase()};
+  name.oninput=initials;
+  name.onchange=()=>{name.value=board.renameGuest(name.value);initials()};
+  initials();
+  identity.append(avatar,make('span',null,'Your name'),name);
+  const follow=make('label'),permission=make('input');
+  permission.type='checkbox';permission.checked=viewport.allowed;
+  permission.onchange=()=>{viewport.allowed=permission.checked};
+  follow.append(make('span',null,'Let others move my view'),permission);
+  const links=make('div','sharing-links');
+  const participants=button('Participants',()=>{closeSettings();$('participants').click()});
+  participants.prepend(settingsIcon('users'));
+  const copy=action('Copy link',board.invite,'Link copied');
+  copy.prepend(settingsIcon('arrow-up-right'));
+  links.append(participants,copy);
+  section.append(make('h3',null,'Collaboration'),connection,card('Your profile',identity,follow),
+    links,note('Anyone with the link can edit this board.'));
+  return section
+}
+function updateNetwork(){
+  const el=$('settings-connection');
+  if(!el||panel.hidden||activeTab!=='collaboration')return;
+  const connected=!!network?.connected;
+  const write=(node,value)=>{if(node.textContent!==value)node.textContent=value};
+  write(el,$('status').textContent.replace(/^\d+ online/, 'Online'));
+  el.dataset.state=!connected?'offline':network.rejected||network.cloud==='error'?'warning':
+    network.initialSync||network.pending||network.cloud==='saving'?'syncing':'online';
+  write($('connection-latency'),connected&&Number.isFinite(network.rtt)?Math.round(network.rtt)+' ms':'—');
+  write($('connection-region'),connected&&network.region?network.region.toUpperCase():'—');
+  write($('connection-people'),connected?String(network.peers+1):'—');
+  $('request-sync').disabled=!connected||network.initialSync
+}
 window.addEventListener('lesson-network',e=>{network=e.detail;updateNetwork()});
 function setTab(tab){
   const content=$('settings-content');
@@ -200,6 +272,7 @@ function buildSettings(heading){
   close.classList.add('settings-close');
   close.setAttribute('aria-label','× Close');
   close.title='Close settings';
+  close.textContent='×';
   close.onclick=()=>{
     closeBoardPanel();
     hideDialog();
@@ -208,7 +281,7 @@ function buildSettings(heading){
   };
   heading.id='settings-title';
   const header=make('div','settings-header');
-  header.append(settingsIcon('settings-2'),heading,close);
+  header.append(settingsIcon('gear'),heading,close);
 
   const children=[...panel.children];
   const find=text=>children.find(el=>el.textContent.trim()===text);
@@ -223,12 +296,6 @@ function buildSettings(heading){
   const navigation=card('Navigation',...rows,find('Snap to grid'));
   controls.firstElementChild.replaceWith(make('h3',null,'Controls'),navigation);
   const collaboration=collaborationSection();
-  collaboration.firstElementChild.replaceWith(make('h3',null,'Collaboration'));
-  const connection=$('status');
-  const status=collaboration.querySelector('.settings-connection');
-  status.textContent=connection.textContent;
-  status.classList.add('settings-status-row');
-
   const advanced=make('section','settings-section');
   advanced.append(make('h3',null,'Advanced'),
     card('Performance',performance),

@@ -25,7 +25,7 @@
   align-content:stretch;
   gap:0;
   width:100%;
-  height:min(584px,calc(100dvh - 32px));
+  height:min(548px,calc(100dvh - 32px));
   max-width:none;
   max-height:none;
   padding:0;
@@ -150,7 +150,7 @@
   background:var(--settings-row);
   overflow:hidden
 }
-#lesson-settings-dialog .settings-fields>*,#lesson-settings-dialog .settings-status-row{margin:0}
+#lesson-settings-dialog .settings-fields>*{margin:0}
 #lesson-settings-dialog .settings-fields>:not(:last-child){border-bottom:1px solid var(--ui-border)}
 #lesson-settings-dialog label.settings-row{
   display:flex;
@@ -258,21 +258,6 @@
 .shortcut-list{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:2px 0 12px}
 .shortcut-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;line-height:1.3}
 .shortcut-row kbd{font:11px var(--ui-font);white-space:nowrap;background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:5px;padding:3px 5px}
-.settings-status-row{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  padding:11px 12px;
-  border:1px solid var(--ui-border);
-  border-radius:10px;
-  background:var(--settings-row);
-  color:var(--ui-muted);
-  font-size:13px;
-  font-variant-numeric:tabular-nums
-}
-.settings-status-row::before{content:'';flex:0 0 8px;height:8px;border-radius:100%;background:#ca9135}
-.settings-status-row[data-connected=true]::before{background:#19a87d}
-
 @media(max-width:620px),(pointer:coarse) and (max-height:600px){
   #lesson-settings-dialog{
     position:fixed;
@@ -284,7 +269,7 @@
   }
   #lesson-settings-dialog .glass.lesson-glass.panel.settings-in-dialog{
     grid-template:"header" 52px "tabs" auto "content" minmax(0,1fr)/minmax(0,1fr);
-    height:min(665px,calc(var(--visual-height) - 12px))
+    height:min(582px,calc(var(--visual-height) - 12px))
   }
   .settings-header{padding:0 max(12px,env(safe-area-inset-left))}
   #lesson-settings-dialog .settings-header .settings-close{min-height:44px}
@@ -314,4 +299,87 @@
 }
 @media(forced-colors:active){
   #lesson-settings-dialog .settings-row input[type=checkbox]{appearance:auto}
+}
+
+/* Settings share the rail's icon accents, with solid reading surfaces. */
+#lesson-settings-dialog{
+ --settings-rail:color-mix(in srgb,var(--ui-surface) 95%,var(--ui-ink));
+ --settings-row:color-mix(in srgb,var(--ui-surface) 96%,var(--ui-ink));
+ --settings-line:color-mix(in srgb,var(--ui-border) 68%,transparent)
+}
+#lesson-settings-dialog .settings-header{border-color:var(--settings-line)}
+#lesson-settings-dialog .settings-header h3{font-size:17px}
+#lesson-settings-dialog .settings-header>.settings-icon{color:var(--ui-focus)}
+#lesson-settings-dialog .settings-header .settings-close{
+ display:grid;place-items:center;width:34px;height:34px;min-height:34px;border-radius:50%;padding:0;
+ font:22px/1 var(--ui-font);background:var(--ui-hover);color:var(--ui-ink)
+}
+#lesson-settings-dialog .settings-header .settings-close:hover{background:var(--ui-selected)}
+#lesson-settings-dialog #settings-tabs{border-color:var(--settings-line)}
+body #lesson-settings-dialog #settings-tabs .settings-tab{border-radius:14px;min-width:0}
+body #lesson-settings-dialog #settings-tabs .settings-tab.active{background:var(--ui-selected);border-color:transparent;box-shadow:none}
+#lesson-settings-dialog .settings-view .settings-fields{border-radius:15px;border-color:var(--settings-line)}
+#lesson-settings-dialog .settings-fields>:not(:last-child){border-color:var(--settings-line)}
+#lesson-settings-dialog .settings-section,#lesson-settings-dialog #lesson-appearance{gap:13px}
+#lesson-settings-dialog .settings-view h3{font-size:18px}
+#lesson-settings-dialog #collaboration-options{gap:14px}
+.connection-summary{
+ background:#0c0d13;color:#fafaff;border-radius:18px;padding:15px 17px;
+ display:grid;gap:14px;border:1px solid #ffffff24
+}
+.connection-heading,.connection-actions,.sharing-links{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.connection-state{display:flex;align-items:center;gap:9px;font:600 14px/1.4 var(--ui-font)}
+.connection-state::before{
+ content:"";width:9px;height:9px;flex:none;border-radius:50%;background:var(--signal,#ff9980);
+ box-shadow:0 0 0 4px color-mix(in srgb,var(--signal,#ff9980) 16%,transparent)
+}
+.connection-state[data-state=online]{--signal:#39e9ae}
+.connection-state[data-state=syncing]{--signal:#f6db66}
+.connection-feedback{margin-left:auto;color:#d4c9ff;font-size:12px}
+.connection-stats{display:grid;grid-template-columns:1fr 1.15fr 1fr;margin:0}
+.connection-stats div+div{padding-left:16px;border-left:1px solid #393943}
+.connection-stats dt{font-size:12px;color:#c6c7d4}
+.connection-stats dd{font-size:18px;font-weight:600;margin:3px 0 0;font-variant-numeric:tabular-nums}
+#lesson-settings-dialog .connection-actions button.settings-action{
+ background:#272830;border:1px solid #4d4e5c;color:#fff;
+ border-radius:24px;min-height:34px;padding:6px 14px;font-weight:550;margin:0
+}
+#lesson-settings-dialog .connection-actions #request-sync{color:#181327;background:#cbbfff;border-color:transparent}
+#lesson-settings-dialog .connection-actions button.settings-action:hover{filter:brightness(1.18)}
+#lesson-settings-dialog .connection-actions button:focus-visible{outline-color:white}
+#lesson-settings-dialog .identity-row input{
+ max-width:54%;min-width:0;flex:1;border-radius:10px;background:var(--ui-surface);
+ color:var(--ui-ink);padding:8px 10px;font-size:14px
+}
+.identity-row .guest-badge{
+ display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;
+ color:white;background:color-mix(in srgb,var(--guest) 73%,black);font-weight:700;font-size:12px
+}
+.identity-row .guest-badge+span{margin-right:auto}
+#lesson-settings-dialog .sharing-links .settings-action{
+ flex:1;display:flex;justify-content:center;align-items:center;gap:7px;
+ margin:0;border-radius:24px;min-height:40px;font-weight:560
+}
+#lesson-settings-dialog .sharing-links .settings-icon{color:var(--ui-focus)}
+#lesson-settings-dialog #collaboration-options>.settings-note{text-align:center;margin:-7px 0 0}
+@media(max-width:620px),(pointer:coarse) and (max-height:600px){
+ #lesson-settings-dialog .connection-summary{padding:13px;gap:12px}
+ #lesson-settings-dialog .connection-stats div+div{padding-left:10px}
+ #lesson-settings-dialog .connection-stats dd{font-size:16px}
+ #lesson-settings-dialog .identity-row input{font-size:16px;max-width:48%}
+ #lesson-settings-dialog .connection-actions .settings-action,#lesson-settings-dialog .sharing-links .settings-action{min-height:42px;padding:7px 9px}
+ #lesson-settings-dialog .settings-header .settings-close{min-height:40px;width:40px}
+ #lesson-settings-dialog #settings-tabs .settings-tab{font-size:clamp(10px,2.8vw,12px);overflow-wrap:anywhere}
+}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.performance) #lesson-settings-dialog .settings-view:not([hidden]){animation:settings-reveal 150ms ease-out}
+ @keyframes settings-reveal{from{opacity:.4;translate:0 4px}to{opacity:1;translate:0 0}}
+}
+#lesson-settings-dialog{--ui-font:system-ui,"Segoe UI",Arial,sans-serif}
+#lesson-settings-dialog :is(.settings-row,.settings-note,.connection-stats,.settings-action,.settings-row input,.settings-row select){
+ font-family:var(--ui-font)
+}
+@media(max-width:620px),(pointer:coarse) and (max-height:600px){
+ #lesson-settings-dialog #settings-tabs{grid-template-columns:1.05fr .84fr 1.24fr .97fr}
+ #lesson-settings-dialog #settings-tabs .settings-tab{letter-spacing:-.02em}
 }
