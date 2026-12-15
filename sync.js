@@ -25,7 +25,31 @@ async function guard(writes,expected){
     if(!send(msg))transactions.get(id)('retry')
   })
 }
-function syncAgain(){if(joined)send({kind:'sync'})}
+// Capture the versions we actually have, including tombstones. Only a
+// server acknowledgement can mark a local version as synchronized.
+function requestSnapshot(kind){
+  const have=[];
+  for(const {id,clock,actor} of records.values()){
+    if(have.length>=20000)break;
+    if(id.length<=100&&actor?.length<=100)have.push([id,clock,actor])
+  }
+  send({kind,have})
+}
+let markers=false,delta=false;
+function syncAgain(){
+  if(!joined||initialSync)return;
+  if(!delta)return reconnect();
+  initialSync=true;
+  serverVersions.clear();
+  requestSnapshot('sync');
+  waitForSnapshot();
+  metrics()
+}
+function waitForSnapshot(){
+  clearTimeout(joinTimer);
+  // A slow download is not evidence that the server has an empty board.
+  joinTimer=setTimeout(markers?reconnect:reconcile,markers?45000:180)
+}
 function metrics(){window.dispatchEvent(new CustomEvent('lesson-network',{detail:{connected:joined&&navigator.onLine,rtt,peers:peerSet.size,pending:pending.size,region,cloud,initialSync,rejected:rejected.size}}))}
 function status(){onStatus({peers:peerSet.size,links:joined?1:0,relays:joined?1:0,offline:!navigator.onLine,rtcError:false,failures});onPeers(peerSet);metrics()}
 function send(m){if(ws?.readyState!==WebSocket.OPEN)return false;try{ws.send(JSON.stringify({...m,from:actor}));return true}catch{return false}}
@@ -43,18 +67,18 @@ case'snapshot-end':
   if(!localOnly&&initialSync){clearTimeout(joinTimer);reconcile()}
   break;
 case'storage':cloud=m.state;metrics();break;
-case'joined':if(joined)break;joined=true;cloud=m.storage||'memory';lastSentPosition=null;region=m.region||null;attempt=0;failures=0;lastMessage=Date.now();serverVersions.clear();inflight.clear();initialSync=true;status();send(profile());send({kind:'ping',at:performance.now()});clearTimeout(joinTimer);joinTimer=setTimeout(reconcile,m.snapshotMarker?5000:180);break;case'roster':control(m);peerSet=new Set((m.peers||[]).filter(x=>x!==actor));status();break;case'presence':pos(m);break;case'leave':control(m);lastSeq.delete(m.from);receive(m);break;case'pong':if(Number.isFinite(m.at)){const v=performance.now()-m.at;if(v>=0&&v<60000){rtt=rtt===null?v:rtt*.7+v*.3;metrics()}}break;case'ack':
+case'joined':if(joined)break;joined=true;cloud=m.storage||'memory';lastSentPosition=null;region=m.region||null;attempt=0;failures=0;lastMessage=Date.now();serverVersions.clear();inflight.clear();initialSync=true;status();send(profile());send({kind:'ping',at:performance.now()});markers=!!m.snapshotMarker;delta=!!m.delta;waitForSnapshot();break;case'roster':control(m);peerSet=new Set((m.peers||[]).filter(x=>x!==actor));status();break;case'presence':pos(m);break;case'leave':control(m);lastSeq.delete(m.from);receive(m);break;case'pong':if(Number.isFinite(m.at)){const v=performance.now()-m.at;if(v>=0&&v<60000){rtt=rtt===null?v:rtt*.7+v*.3;metrics()}}break;case'ack':
  for(const [id,clock,owner] of m.rejected||[]){
    const r=pending.get(id);
    if(r&&r.clock===clock&&r.actor===owner){
      rejected.add(id);pending.delete(id);inflight.delete(id)
    }
  }
- for(const[id,clock,owner]of m.ids||[])acknowledge(id,clock,owner);metrics();if(pending.size)scheduleFlush(15);break;case'local-hello':if(localOnly){let a=[...records.values()];for(let i=0;i<a.length;i+=12)local({kind:'ops',records:a.slice(i,i+12)});local(profile())}break;case'ops':if(!localOnly&&Array.isArray(m.records))for(const r of m.records)if(r&&typeof r.id==='string'&&Number.isSafeInteger(r.clock))acknowledge(r.id,r.clock,r.actor);receive(m);break;case'preview':if(m.pointer&&m.pointer.from===m.from)pos(m.pointer);receive(m);break;case'op':receive(m);break}}
+ for(const[id,clock,owner]of m.ids||[])acknowledge(id,clock,owner);metrics();if(!initialSync&&pending.size)scheduleFlush(15);break;case'local-hello':if(localOnly){let a=[...records.values()];for(let i=0;i<a.length;i+=12)local({kind:'ops',records:a.slice(i,i+12)});local(profile())}break;case'ops':if(!localOnly&&Array.isArray(m.records))for(const r of m.records)if(r&&typeof r.id==='string'&&Number.isSafeInteger(r.clock))acknowledge(r.id,r.clock,r.actor);receive(m);break;case'preview':if(m.pointer&&m.pointer.from===m.from)pos(m.pointer);receive(m);break;case'op':receive(m);break}}
 function schedule(){if(stopped||retry||!navigator.onLine)return;const delay=Math.min(10000,400*2**Math.min(attempt++,5))+Math.random()*200;retry=setTimeout(()=>{retry=null;connect()},delay)}
-function connect(){if(stopped||!navigator.onLine||ws&&[WebSocket.OPEN,WebSocket.CONNECTING].includes(ws.readyState))return;joined=false;status();const s=new WebSocket(endpoint);ws=s;const timeout=setTimeout(()=>{if(ws===s&&!joined)s.close()},20000);s.onopen=()=>{if(ws!==s)return;lastMessage=Date.now();send({kind:'join'})};s.onmessage=e=>{if(s!==ws)return;lastMessage=Date.now();try{handle(JSON.parse(e.data));if(joined)clearTimeout(timeout)}catch(err){console.debug('Socket message',err)}};s.onerror=()=>{failures++;status()};s.onclose=()=>{clearTimeout(timeout);if(s!==ws)return;for(const finish of transactions.values())finish('retry');clearTimeout(joinTimer);ws=null;joined=false;initialSync=false;inflight.clear();peerSet.clear();control({kind:'roster',peers:[]});motion.clear();rtt=null;failures++;status();schedule()}}
+function connect(){if(stopped||!navigator.onLine||ws&&[WebSocket.OPEN,WebSocket.CONNECTING].includes(ws.readyState))return;joined=false;status();const s=new WebSocket(endpoint);ws=s;const timeout=setTimeout(()=>{if(ws===s&&!joined)s.close()},20000);s.onopen=()=>{if(ws!==s)return;lastMessage=Date.now();requestSnapshot('join')};s.onmessage=e=>{if(s!==ws)return;lastMessage=Date.now();try{const msg=JSON.parse(e.data);if(initialSync&&markers&&['ops','ack'].includes(msg.kind))waitForSnapshot();handle(msg);if(joined)clearTimeout(timeout)}catch(err){console.debug('Socket message',err)}};s.onerror=()=>{failures++;status()};s.onclose=()=>{clearTimeout(timeout);if(s!==ws)return;for(const finish of transactions.values())finish('retry');clearTimeout(joinTimer);ws=null;joined=false;initialSync=false;inflight.clear();peerSet.clear();control({kind:'roster',peers:[]});motion.clear();rtt=null;failures++;status();schedule()}}
 function scheduleFlush(ms=15){if(!flushTimer)flushTimer=setTimeout(flush,ms)}
-function flush(){clearTimeout(flushTimer);flushTimer=null;if(initialSync||!joined||ws?.readyState!==WebSocket.OPEN)return;if(ws.bufferedAmount>192000){scheduleFlush(70);return}const now=Date.now();let batch=[],size=0;for(const r of pending.values()){if(!newer(r,serverVersions.get(r.id))){pending.delete(r.id);inflight.delete(r.id);continue}const f=inflight.get(r.id);if(f&&f.clock===r.clock&&f.actor===r.actor&&now-f.at<5000)continue;const n=JSON.stringify(r).length;if(batch.length&&(size+n>180000||batch.length>=12))break;batch.push(r);size+=n;if(n>180000)break}if(batch.length&&send({kind:'ops',records:batch})){for(const r of batch)inflight.set(r.id,{clock:r.clock,actor:r.actor,at:now});if(pending.size>batch.length)scheduleFlush(35)}metrics()}
+function flush(){clearTimeout(flushTimer);flushTimer=null;if(initialSync||!joined||ws?.readyState!==WebSocket.OPEN)return;if(ws.bufferedAmount>192000){scheduleFlush(70);return}const now=Date.now();let batch=[],size=0;for(const r of pending.values()){if(!newer(r,serverVersions.get(r.id))){pending.delete(r.id);inflight.delete(r.id);continue}const f=inflight.get(r.id);if(f&&f.clock===r.clock&&f.actor===r.actor&&now-f.at<Math.max(10000,(rtt||0)*4))continue;const n=JSON.stringify(r).length;if(batch.length&&(size+n>180000||batch.length>=80))break;batch.push(r);size+=n;if(n>180000)break}if(batch.length&&send({kind:'ops',records:batch})){for(const r of batch)inflight.set(r.id,{clock:r.clock,actor:r.actor,at:now});if(pending.size>batch.length)scheduleFlush(22)}metrics()}
 let commitQueued=false;
 function push(r){
   rejected.delete(r.id);
@@ -83,7 +107,7 @@ const motion=createMotion(m=>{
     ? {kind:'preview',shape:previewShape(m.shape),pointer:{...p,from:actor}}
     : p;
   local(msg);
-  if(joined&&ws.bufferedAmount<48000){
+  if(joined&&ws.bufferedAmount<16000){
     // The server has the sender profile from join. Include only movement
     // alongside ink and keep full presence events for camera changes.
     const wire=msg.kind==='preview'&&prev&&prev.name===p.name&&prev.color===p.color&&
@@ -108,5 +132,5 @@ function reconnect(){for(const finish of transactions.values())finish('retry');c
 try{bc=new BroadcastChannel('lesson-board-single-v7:'+room);bc.onmessage=e=>handle(e.data,true);local({kind:'local-hello'});local(profile())}catch{}connect();status();
 const timers=[setInterval(()=>{const p=profile();local(p);if(joined){if(ws.bufferedAmount<96000)send(p);send({kind:'ping',at:performance.now()});if(Date.now()-lastMessage>14000)reconnect()}else if(!retry)connect();status()},2000),setInterval(()=>{if(joined&&pending.size)flush()},1200)];
 window.addEventListener('online',reconnect);window.addEventListener('offline',reconnect);document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!joined&&!retry)connect();else if(joined){send(profile());send({kind:'ping',at:performance.now()});scheduleFlush()}}});window.addEventListener('pagehide',()=>{flush();local({kind:'leave'});if(ws)ws.close()});
-return{guard,push,cursor,reconnect,sync:()=>{send({kind:'sync'});send(profile());setTimeout(reconcile,150)},close:()=>{stopped=true;clearTimeout(retry);clearTimeout(joinTimer);clearTimeout(flushTimer);motion.clear();timers.forEach(clearInterval);window.removeEventListener('lesson-navigate',navigate);bc?.close();ws?.close()}}
+return{guard,push,cursor,reconnect,sync:()=>{syncAgain();send(profile())},close:()=>{stopped=true;clearTimeout(retry);clearTimeout(joinTimer);clearTimeout(flushTimer);motion.clear();timers.forEach(clearInterval);window.removeEventListener('lesson-navigate',navigate);bc?.close();ws?.close()}}
 }

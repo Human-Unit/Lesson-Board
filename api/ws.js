@@ -7,7 +7,10 @@ const instance=randomUUID(),MAX_STATE=32*1024*1024,MAX_RECORD=4_400_000;
 const server=createServer(async(req,res)=>{
   try{await store.open()}catch{res.statusCode=503}
   res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:store.state!=='error',storage:store.state,transport:'websocket',version:32,region:process.env.VERCEL_REGION||'local',clients:clients.size,instance}));});
-const wss=new WebSocketServer({noServer:true,maxPayload:5_000_000,perMessageDeflate:false});
+const wss=new WebSocketServer({noServer:true,maxPayload:5_000_000,perMessageDeflate:{
+  threshold:1024, serverNoContextTakeover:true, clientNoContextTakeover:true,
+  zlibDeflateOptions:{level:2}, concurrencyLimit:4
+}});
 server.on('upgrade',(req,socket,head)=>{try{const origin=new URL(req.headers.origin||'');const host=(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim();const dev=process.env.LESSON_LOCAL==='1'&&['localhost','127.0.0.1'].includes(origin.hostname)&&origin.protocol==='http:';if(origin.host!==host||!dev&&(origin.protocol!=='https:'||!['lesson-board-diamond-dogs2.vercel.app','lesson-board-rho.vercel.app'].includes(origin.hostname)&&!origin.hostname.startsWith('lesson-board-'))){socket.destroy();return}wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req))}catch{socket.destroy()}});
 const newer=(a,b)=>!b||a.clock>b.clock||(a.clock===b.clock&&a.actor>b.actor);
 const validId=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x);
@@ -19,6 +22,43 @@ function accept(r){if(!validRecord(r))return false;const old=records.get(r.id);i
 function send(ws,m){if(ws.readyState!==WebSocket.OPEN)return;try{if(ws.bufferedAmount>8*1024*1024){ws.close(1013,'Slow connection');return}ws.send(typeof m==='string'?m:JSON.stringify(m))}catch{}}
 function broadcast(m,except,target=null){const encoded=JSON.stringify(m);for(const [ws,c]of clients)if(ws!==except&&(!target||c.id===target))send(ws,encoded)}
 function batch(ws,list){let a=[],n=0;for(const r of list){const s=Buffer.byteLength(JSON.stringify(r));if(a.length&&n+s>1_000_000){send(ws,{kind:'ops',from:'server',records:a});a=[];n=0}a.push(r);n+=s}if(a.length)send(ws,{kind:'ops',from:'server',records:a})}
+// A join may span many megabytes. Keep just one snapshot frame queued so
+// pings and live edits can pass between chunks on a slow connection.
+function sendSnapshot(ws,have,done){
+  const versions=new Map();
+  if(Array.isArray(have)&&have.length<=20000){
+    for(const v of have)if(Array.isArray(v)&&v.length===3&&validId(v[0])&&
+      Number.isSafeInteger(v[1])&&validId(v[2]))versions.set(v[0],v)
+  }
+  const ids=[],rows=[];
+  for(const item of records.values()){
+    const r=item.record,v=versions.get(r.id);
+    if(v&&v[1]===r.clock&&v[2]===r.actor)ids.push(v);
+    else rows.push(item)
+  }
+  let offset=0,index=0;
+  function next(err){
+    if(err||ws.readyState!==WebSocket.OPEN)return;
+    let packet;
+    if(offset<ids.length){
+      packet={kind:'ack',ids:ids.slice(offset,offset+500)};
+      offset+=500
+    }else if(index<rows.length){
+      const chunk=[];
+      let bytes=0;
+      do{
+        const item=rows[index++];
+        bytes+=item.size;chunk.push(item.record)
+      }while(index<rows.length&&bytes+rows[index].size<=128000&&chunk.length<256);
+      packet={kind:'ops',from:'server',records:chunk}
+    }else{
+      send(ws,{kind:'snapshot-end'});done();
+      return
+    }
+    ws.send(JSON.stringify(packet),next)
+  }
+  next()
+}
 function roster(){broadcast({kind:'roster',peers:[...clients.values()].filter(c=>c.id).map(c=>c.id),instance})}
 const snapshot=()=>[...records.values()].map(item=>item.record);
 const store=sharedStore({
@@ -68,7 +108,7 @@ wss.on('connection',ws=>{if(clients.size>=100){ws.close(1013,'Room full');return
 c.opening=true;
 try{await store.open()}catch{ws.close(1013,'Storage unavailable');return}
 if(ws.readyState!==WebSocket.OPEN)return;
-c.id=m.from;send(ws,{kind:'joined',instance,storage:store.state,region:process.env.VERCEL_REGION||'local',snapshotMarker:true});batch(ws,[...records.values()].map(x=>x.record));for(const p of clients.values())if(p!==c&&p.presence)send(ws,p.presence);send(ws,{kind:'snapshot-end'});roster();return}if(!c.id||m.from!==c.id)return;if(m.kind==='history')return historyAction(ws,c,m);if(m.kind==='presence'){
+c.id=m.from;send(ws,{kind:'joined',instance,storage:store.state,region:process.env.VERCEL_REGION||'local',snapshotMarker:true,delta:true});c.syncing=true;sendSnapshot(ws,m.have,()=>{c.syncing=false});for(const p of clients.values())if(p!==c&&p.presence)send(ws,p.presence);roster();return}if(!c.id||m.from!==c.id)return;if(m.kind==='history')return historyAction(ws,c,m);if(m.kind==='presence'){
   const p=asPresence(m,c.id);
   if(p){c.presence=p;broadcast(p,ws)}
 }else if(m.kind==='navigate'&&validNav(m)&&now-c.lastNav>=1900){c.lastNav=now;broadcast({kind:'navigate',from:c.id,target:m.target||null,x:m.x,y:m.y,zoom:m.zoom,frame:validId(m.frame)?m.frame:null,name:c.presence?.name||'Guest'},ws,m.target||null)}else if(m.kind==='preview'&&validShape(m.shape)&&m.shape.points?.length<=1000){const pointer=Array.isArray(m.tip)&&c.presence
@@ -80,5 +120,5 @@ if(changed.length){store.dirty(changed.some(r=>r.deleted));broadcast({kind:'ops'
 const rejected=m.records.filter(r=>r&&validId(r.id)&&newer(r,records.get(r.id)?.record)).map(r=>[r.id,r.clock,r.actor]);
 const corrections=m.records.map(r=>r&&records.get(r.id)?.record).filter((r,i)=>r&&newer(r,m.records[i]));
 if(corrections.length)batch(ws,corrections);
-send(ws,{kind:'ack',rejected,ids:m.records.filter(r=>r&&validId(r.id)&&records.has(r.id)).map(r=>[r.id,records.get(r.id).record.clock,records.get(r.id).record.actor])});}else if(m.kind==='sync'){batch(ws,[...records.values()].map(x=>x.record));for(const p of clients.values())if(p!==c&&p.presence)send(ws,p.presence)}else if(m.kind==='ping'){send(ws,{kind:'pong',at:m.at})}});ws.on('close',()=>{clients.delete(ws);if(!clients.size)store.flush().catch(()=>{});if(c.id&&!Array.from(clients.values()).some(x=>x.id===c.id))broadcast({kind:'leave',from:c.id});roster()})});
+send(ws,{kind:'ack',rejected,ids:m.records.filter(r=>r&&validId(r.id)&&records.has(r.id)).map(r=>[r.id,records.get(r.id).record.clock,records.get(r.id).record.actor])});}else if(m.kind==='sync'&&!c.syncing){c.syncing=true;sendSnapshot(ws,m.have,()=>{c.syncing=false});for(const p of clients.values())if(p!==c&&p.presence)send(ws,p.presence)}else if(m.kind==='ping'){send(ws,{kind:'pong',at:m.at})}});ws.on('close',()=>{clients.delete(ws);if(!clients.size)store.flush().catch(()=>{});if(c.id&&!Array.from(clients.values()).some(x=>x.id===c.id))broadcast({kind:'leave',from:c.id});roster()})});
 export default server;
