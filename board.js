@@ -32,7 +32,7 @@ window.addEventListener('lesson-network',e=>{network=e.detail;status()});
 function status(){
   const {pending,initialSync,cloud,rejected}=network;
   const link=connection.offline?'Offline':!connection.links?(connection.failures?'Reconnecting':'Connecting'):
-    initialSync?'Syncing':remote.size?remote.size+1+' online':'WebSocket connected';
+    initialSync?'Syncing':remote.size?remote.size+1+' online':'Online';
   let detail=storage;
   if(rejected)detail=rejected+' unsynced · Check board size';
   else if(storage==='Local save failed')detail=storage;
@@ -342,7 +342,11 @@ svg.addEventListener('pointerdown',()=>{
   if(camera.cancel())view()
 },true);
 installTouch(svg,{camera:()=>({scale,ox,oy}),apply:c=>{followId=null;activeFrame=null;({scale,ox,oy}=c);view()},cancel:()=>{finishInk();if(drag?.erase&&!drag.touch)finishErase(drag);if(drag?.touch)clearTouchErase(drag);drag=null;angleDraft=null;localLaser=null;draw()}});
-svg.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1)return;if(drag)return;let p=point(e);if(space||tool==='pan'||e.button===1){followId=null;activeFrame=null;drag={pan:true,x:e.clientX,y:e.clientY,ox,oy};svg.setPointerCapture(e.pointerId);return}if(tool==='eraser'){
+svg.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1)return;if(drag)return;let p=point(e);if(space||tool==='pan'||e.button===1){followId=null;activeFrame=null;drag={pan:true,x:e.clientX,y:e.clientY,ox,oy};svg.setPointerCapture(e.pointerId);return}
+if(document.body.dataset.autoHide==='true'&&['pen','highlighter','eraser','objecteraser','line','arrow','shapes'].includes(tool)){
+  window.dispatchEvent(new Event('lesson-drawing-start'))
+}
+if(tool==='eraser'){
   drag={rub:[p],radius:2*Number($('width').value)};svg.setPointerCapture(e.pointerId);draw(false);return
 }
 if(tool==='objecteraser'){drag={erase:true,erased:[],touch:e.pointerType==='touch',hits:new Set()};eraseAt(e);svg.setPointerCapture(e.pointerId);return}if(tool==='laser'){laserId=uuid();laserAt(p);drag={laser:true};svg.setPointerCapture(e.pointerId);return}if(tool==='select'){const cur=current();if(e.target.dataset.measure&&cur&&!cur.locked){

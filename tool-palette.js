@@ -27,15 +27,6 @@ const pins=make('div','rail-pins');
 pins.setAttribute('role','group');pins.setAttribute('aria-label','Pinned tools');
 nav.append(pins);
 const tip=make('div','rail-tooltip');tip.hidden=true;tip.setAttribute('aria-hidden','true');document.body.append(tip);
-const fold=make('button','rail-fold');
-fold.type='button';fold.append(glyph('chevron-left'));
-function collapse(value){
-  nav.classList.toggle('folded',value);
-  fold.setAttribute('aria-expanded',String(!value));
-  fold.setAttribute('aria-label',value?'Expand tools':'Collapse tools');
-}
-collapse(false);
-fold.onclick=()=>{dismiss();collapse(!nav.classList.contains('folded'))};
 const fly=make('section','tool-flyout');fly.id='tool-palette';fly.hidden=true;fly.setAttribute('role','region');fly.setAttribute('aria-label','Tool palette');document.body.append(fly);
 const head=make('div','palette-head'),title=make('h3','palette-title'),close=make('button','palette-close','×');close.type='button';close.setAttribute('aria-label','Close tool palette');head.append(title,close);fly.append(head);
 const searchWrap=make('label','palette-search'),input=make('input');input.type='search';input.placeholder='Search tools…';input.autocomplete='off';input.setAttribute('aria-label','Search all tools');searchWrap.append(glyph('search'),input);fly.append(searchWrap);
@@ -255,21 +246,21 @@ for(const g of groups){const row=make('div','tool-category');row.dataset.categor
  }
  open(g.id,button);return
 }const t=remembered(g);if(t)activate({...t,group:g.id});else open(g.id,button)};button.oncontextmenu=e=>{e.preventDefault();open(g.id,button)};chevron.onclick=()=>open(g.id,chevron);row.append(button,chevron);nav.append(row);groupButtons.set(g.id,{button,chevron})}
-nav.append(instrumentStrip,fold);
+nav.append(instrumentStrip);
 document.addEventListener('pointerdown',e=>{if(!fly.hidden&&!fly.contains(e.target)&&!nav.contains(e.target))dismiss()},true);
 function positionSearch(compact){
   nav.classList.toggle('rail',!compact);
   dock.classList.toggle('edge-mounted',!compact);
   if(compact)home.after(settings);
   else dock.append(settings);
-  if(compact)collapse(false);
+
   if(compact)nav.append(searchButton);
   else nav.prepend(searchButton);
 }
 let compact=mobileLayout();
 positionSearch(compact);
 window.addEventListener('resize',()=>{
- if(innerWidth>1100)collapse(false);
+
  if(compact!==mobileLayout()){
    compact=mobileLayout();
    positionSearch(compact);

@@ -1,6 +1,6 @@
 # Lesson Board design guide
 
-Keep the infinite canvas open and legible. Controls should be easy to find while teaching, then recede while someone writes. The high-contrast tool dock anchors the edge of the page. Context controls use lightly frosted surfaces. Settings and object properties use solid surfaces.
+Keep the infinite canvas open and legible. Controls should be easy to find while teaching, then recede while someone writes. The high-contrast tool dock anchors the edge of the page. The header, zoom controls, pen controls and quick actions share its near-black surface, white icons and rounded ends. Settings and object properties use solid surfaces.
 
 ## Visual tokens
 
@@ -8,10 +8,10 @@ Use the shared CSS variables in [precision.css](precision.css) and the appearanc
 
 | Token | Light | Dark |
 | --- | --- | --- |
-| Surface | `#FFFFFF` | `#252930` |
-| Primary text | `#25282E` | `#F0F1F3` |
-| Secondary text | `#5B626C` | `#B8BEC8` |
-| Border | `#D9DCE1` | `#484E58` |
+| Surface | `#FFFFFF` | `#19191F` |
+| Primary text | `#15151F` | `#FAFAFF` |
+| Secondary text | `#495061` | `#C5C7D4` |
+| Border | `#C6CAD5` | `#484955` |
 
 - Use system UI or Segoe UI. Use 12 px for supporting text, 13–14 px for controls, and 16 px for panel headings.
 - Use the 4, 8, 12, 16, and 24 px spacing scale. Use radii of 6 px for small controls, 8 px for buttons, 12 px for floating panels, and 16 px for dialogs.
@@ -28,11 +28,18 @@ Use the shared CSS variables in [precision.css](precision.css) and the appearanc
 - Slide the dock in over 260 ms and reveal the gear 85 ms later. Let a selection ring expand and settle in 190 ms. Rotate the gear 35 degrees on hover or keyboard focus. Ease the thickness indicator over 145 ms while applying actual ink changes immediately.
 - Animate on state changes only. Do not replay the entrance on every tool change. Respect reduced motion and performance mode. Keep menu hit areas, ink input, and camera coordinates independent of visual motion.
 
+## Visibility and contrast
+
+- Keep a curved handle outside the scroll area. Click it or swipe toward the screen edge to tuck the dock away. Reverse the gesture to reveal it. Remember the dock state locally. The transition lasts 220 ms unless motion is reduced.
+- Allow automatic hiding at the start of a drawing or erasing action through Settings → Appearance. Leave this option off by default. Keep navigation and selection available without triggering it.
+- Tab on the canvas toggles temporary focus mode. Escape restores the prior layout. Preserve normal Tab navigation within controls, editing surfaces, dialogs and tool search.
+- Use dark floating controls on either paper theme. Adapt the larger reading surfaces to the selected glass theme. Keep selection outlines, visible focus, and text labels alongside colored indicators. Show the actual stroke color on a black or white sample background selected by relative luminance.
+
 ## Desktop and phone layouts
 
 - **Desktop.** The left tool rail groups tools by task. The main button reopens the last tool in its category. The adjacent control opens the flyout. Right-click or long-press a tool to open its group. Global search supports names, aliases, and keyboard navigation. Show the search field in groups with seven or more entries. Use a colored ring for the active tool and a neutral outline for an open group.
 - **Pinned tools.** Pin actions from the flyout. Keep pin controls visible on touchscreens and reveal them on hover or keyboard focus with a mouse. Reorder pinned tools by dragging or using Alt with arrow keys. Preserve saved favorites between sessions.
-- **Tablet.** Offer a collapse button on the vertical rail up to 1100px wide. Keep the horizontal phone dock scrollable.
+- **Tablet.** Use the same curved handle as the desktop rail. Keep the horizontal phone dock scrollable.
 - **Phone.** The whole bottom tool dock scrolls horizontally. Keep key drawing tools easy to reach and apply safe-area padding. Give the keyboard room when opening an editor. Keep dock scrolling separate from canvas gestures.
 - **Canvas input.** One finger draws and two fingers pan or zoom. On desktop, a right-click opens the canvas or object menu. Right- and middle-button dragging pan according to user preferences. Preserve keyboard shortcuts such as P for Pen, Q for Select, and V for Drag.
 - **Context controls.** Show only settings relevant to the active tool. For example, Pen shows ink and width, and the stroke eraser shows width. Keep properties and quick actions easy to dismiss.

@@ -1,3 +1,4 @@
+import {installDockVisibility} from './dock-visibility.js';
 import {installControls} from './controls.js';
 import {installShortcuts} from './keyboard.js';
 import {installStrokeSmoothing} from './stroke-smoothing.js';
@@ -31,3 +32,5 @@ stylesheet('interface-motion');
 stylesheet('lesson-pages');
 stylesheet('edge');
 installPhoneControls();
+
+installDockVisibility();

@@ -52,6 +52,9 @@ function refresh(){
     b.style.backgroundColor=ink;
     b.setAttribute('aria-label','Ink color '+ink);
   }
+  const rgb=color.value.slice(1).match(/../g).map(hex=>parseInt(hex,16)/255);
+  const [r,g,b]=rgb.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+  sample.style.setProperty('--sample-paper',.2126*r+.7152*g+.0722*b>.179?'#000':'#fff');
   const n=Number(width.value)||3,min=Number(width.min)||1,max=Number(width.max)||16;current.style.setProperty('--width-remaining',String(100-100*n/max));bar.style.setProperty('--stroke-progress',((n-min)/(max-min)*100)+'%');bar.style.setProperty('--ink-current',color.value);path.setAttribute('stroke',color.value);path.setAttribute('stroke-width',String(bar.dataset.tool==='eraser'?Math.min(14,n*2):n));value.textContent=n+' px';slider.dataset.size=value.textContent;for(const b of sizes.children)b.classList.toggle('selected',Number(b.dataset.size)===n);for(const b of swatches){const selected=displayInk(b.dataset.color)===color.value.toLowerCase();b.classList.toggle('ink-selected',selected);b.setAttribute('aria-pressed',String(selected))}picker.classList.toggle('ink-selected',!swatches.some(b=>b.classList.contains('ink-selected')));}
 window.addEventListener('lesson-paper',()=>{refresh();listPens()});
 width.addEventListener('input',refresh);color.addEventListener('input',refresh);color.addEventListener('change',refresh);for(const b of swatches)b.addEventListener('click',()=>queueMicrotask(refresh));new MutationObserver(tool).observe(tools,{subtree:true,attributes:true,attributeFilter:['class','data-extra-tool']});tool();refresh();
