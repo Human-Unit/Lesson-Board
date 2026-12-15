@@ -22,7 +22,9 @@ Use the shared CSS variables in [precision.css](precision.css) and the appearanc
 
 ## Desktop and phone layouts
 
-- **Desktop.** The left tool rail groups tools by task. The main button reopens the last tool in its category. The adjacent control opens the flyout. Global search supports names, aliases, and keyboard navigation.
+- **Desktop.** The left tool rail groups tools by task. The main button reopens the last tool in its category. The adjacent control opens the flyout. Right-click or long-press a tool to open its group. Global search supports names, aliases, and keyboard navigation. Show the search field in groups with seven or more entries. Keep the active tool purple and distinguish an open category with a subtle outline.
+- **Pinned tools.** Pin actions from the flyout. Keep pin controls visible on touchscreens and reveal them on hover or keyboard focus with a mouse. Reorder pinned tools by dragging or using Alt with arrow keys. Preserve saved favorites between sessions.
+- **Tablet.** Offer a collapse button on the vertical rail up to 1100px wide. Keep the horizontal phone dock scrollable.
 - **Phone.** The whole bottom tool dock scrolls horizontally. Keep key drawing tools easy to reach and apply safe-area padding. Give the keyboard room when opening an editor. Keep dock scrolling separate from canvas gestures.
 - **Canvas input.** One finger draws and two fingers pan or zoom. On desktop, a right-click opens the canvas or object menu. Right- and middle-button dragging pan according to user preferences. Preserve keyboard shortcuts such as P for Pen, Q for Select, and V for Drag.
 - **Context controls.** Show only settings relevant to the active tool. For example, Pen shows ink and width, and the stroke eraser shows width. Keep properties and quick actions easy to dismiss.

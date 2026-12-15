@@ -18,6 +18,19 @@ let group=null,anchor=null,rows=[],index=0,toolState=null;
 const groupButtons=new Map(),legacy=[...nav.children];for(const el of legacy){el.hidden=true;el.classList.add('legacy-tool')}
 nav.classList.remove('expanded');nav.classList.add('grouped-tools');nav.setAttribute('aria-label','Board tools');
 const searchButton=make('button','palette-search-button');searchButton.type='button';searchButton.title='Search all tools (Ctrl+K)';searchButton.setAttribute('aria-label',searchButton.title);searchButton.setAttribute('aria-expanded','false');searchButton.append(glyph('search'));nav.append(searchButton);
+const pins=make('div','rail-pins');
+pins.setAttribute('role','group');pins.setAttribute('aria-label','Pinned tools');
+nav.append(pins);
+const tip=make('div','rail-tooltip');tip.hidden=true;tip.setAttribute('aria-hidden','true');document.body.append(tip);
+const fold=make('button','rail-fold');
+fold.type='button';fold.append(glyph('chevron-left'));
+function collapse(value){
+  nav.classList.toggle('folded',value);
+  fold.setAttribute('aria-expanded',String(!value));
+  fold.setAttribute('aria-label',value?'Expand tools':'Collapse tools');
+}
+collapse(false);
+fold.onclick=()=>{dismiss();collapse(!nav.classList.contains('folded'))};
 const fly=make('section','tool-flyout');fly.id='tool-palette';fly.hidden=true;fly.setAttribute('role','region');fly.setAttribute('aria-label','Tool palette');document.body.append(fly);
 const head=make('div','palette-head'),title=make('h3','palette-title'),close=make('button','palette-close','×');close.type='button';close.setAttribute('aria-label','Close tool palette');head.append(title,close);fly.append(head);
 const searchWrap=make('label','palette-search'),input=make('input');input.type='search';input.placeholder='Search tools…';input.autocomplete='off';input.setAttribute('aria-label','Search all tools');searchWrap.append(glyph('search'),input);fly.append(searchWrap);
@@ -63,14 +76,34 @@ for(const [id,label] of [['geometry','Shapes'],['math','Math'],['content','Conte
 
 // Native scrolling handles touch and trackpads. Ignore any click delivered
 // after the strip was dragged, including a swipe that started on a tool.
-let press=null;
+let press=null,hold;
+function cancelHold(){clearTimeout(hold)}
+nav.addEventListener('pointermove',e=>{
+  if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>9)cancelHold()
+});
+for(const event of ['pointerup','pointercancel','pointerleave','scroll'])nav.addEventListener(event,cancelHold);
+nav.addEventListener('contextmenu',e=>{
+  if(e.target.closest('.category-main,[data-instrument],[data-phone-category],[data-pin]')&&press?.touch){
+    e.preventDefault();e.stopImmediatePropagation()
+  }
+},true);
 nav.addEventListener('pointerdown',event=>{
-  press={x:event.clientX,y:event.clientY,scroll:nav.scrollLeft};
+  press={x:event.clientX,y:event.clientY,scroll:nav.scrollLeft,touch:event.pointerType==='touch'};
+  cancelHold();
+  const b=event.target.closest('.category-main,[data-instrument],[data-phone-category]');
+  if(!b||!press.touch)return;
+  const id=b.closest('[data-category]')?.dataset.category||b.dataset.phoneCategory||'instruments';
+  hold=setTimeout(()=>{
+    press.held=true;
+    if(group!==id||fly.hidden)open(id,b)
+  },460);
 });
 nav.addEventListener('click',event=>{
   const start=press;
   press=null;
-  if(!mobileLayout()||!event.detail||!start)return;
+  if(!event.detail||!start)return;
+  if(start.held){event.preventDefault();event.stopImmediatePropagation();return}
+  if(!mobileLayout())return;
   if(Math.hypot(event.clientX-start.x,event.clientY-start.y)>10||
      Math.abs(nav.scrollLeft-start.scroll)>3) {
     event.preventDefault();
@@ -96,16 +129,14 @@ function syncButtons() {
     const rememberedTool=remembered(g);
     const fixed=onMobile&&['select','draw','erase'].includes(g.id);
     const active=fixed?toolState?.id===g.defaultId:toolState?.group===g.id;
-    button.replaceChildren(glyph(g.icon));
-    if(!fixed&&rememberedTool&&rememberedTool.icon!==g.icon) {
-      const sub=glyph(rememberedTool.icon);
-      sub.classList.add('last-tool');
-      button.append(sub);
-    }
+    const tool=fixed?g.items[0]:rememberedTool;
+    button.replaceChildren(glyph(tool?.icon||g.icon));
+    button.dataset.hint=tool?.label||g.label;
+    button.dataset.key=tool?.key||'';
     button.classList.toggle('active',active);
     button.setAttribute('aria-pressed',String(active));
-    button.title=fixed?g.items[0].label:g.label+(rememberedTool?' · '+rememberedTool.label:' · Open tools');
-    button.setAttribute('aria-label',button.title);
+    const label=fixed?g.items[0].label:g.label+(rememberedTool?' · '+rememberedTool.label:' · Open tools');
+    button.setAttribute('aria-label',label);
     chevron.setAttribute('aria-expanded',String(!fly.hidden&&group===g.id));
   }
   for(const button of instrumentStrip.querySelectorAll('[data-phone-category]')) {
@@ -113,8 +144,67 @@ function syncButtons() {
     button.setAttribute('aria-expanded',String(expanded));
     button.classList.toggle('active',expanded||toolState?.group===button.dataset.phoneCategory);
   }
+  for(const b of pins.children)b.classList.toggle('active',b.dataset.pin===toolState?.id);
   searchButton.setAttribute('aria-expanded',String(!fly.hidden&&group==='all'));
 }
+const toolsById=new Map(searchTools('').map(t=>[t.id,t]));
+favorites=[...new Set(favorites)].filter(id=>toolsById.has(id));
+let dragging=null;
+function orderPin(from,to){
+  if(from===to||from<0||to<0||to>=favorites.length)return;
+  favorites.splice(to,0,...favorites.splice(from,1));
+  saveQuick();renderPins();syncButtons();
+  pins.children[to].focus({preventScroll:true})
+}
+function renderPins(){
+  pins.replaceChildren();
+  for(const [i,id] of favorites.entries()){
+    const t=toolsById.get(id),b=make('button','rail-pin');
+    b.type='button';b.dataset.pin=id;b.dataset.hint=t.label;b.dataset.key=t.key;
+    b.setAttribute('aria-label','Pinned · '+t.label);
+    b.setAttribute('aria-description','Drag or use Alt and arrow keys to reorder');
+    b.append(glyph(t.icon));b.onclick=()=>activate(t);
+    b.draggable=true;
+    b.ondragstart=e=>{dragging=i;e.dataTransfer.setData('text/plain',id);tip.hidden=true};
+    b.ondragover=e=>{if(dragging!==null){e.preventDefault();b.classList.add('drop-here')}};
+    b.ondragleave=()=>b.classList.remove('drop-here');
+    b.ondragend=()=>{dragging=null;b.classList.remove('drop-here')};
+    b.oncontextmenu=e=>{e.preventDefault();open(t.group,b)};
+    b.ondrop=e=>{
+      if(dragging===null)return;
+      e.preventDefault();e.stopPropagation();b.classList.remove('drop-here');orderPin(dragging,i);dragging=null
+    };
+    b.onkeydown=e=>{
+      if(!e.altKey||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
+      e.preventDefault();orderPin(i,i+(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1))
+    };
+    pins.append(b)
+  }
+}
+renderPins();
+nav.addEventListener('dragend',()=>dragging=null);
+nav.addEventListener('pointerdown',e=>{
+  const pin=e.target.closest('[data-pin]');
+  if(!pin||e.pointerType!=='touch')return;
+  hold=setTimeout(()=>{
+    press.held=true;
+    open(toolsById.get(pin.dataset.pin).group,pin)
+  },460)
+});
+
+searchButton.dataset.hint='Search tools';searchButton.dataset.key='Ctrl K';searchButton.removeAttribute('title');
+function hint(e){
+  const b=e.target.closest('button');
+  if(!b||mobileLayout()||!fly.hidden||e.pointerType==='touch'||dragging!==null)return;
+  const r=b.getBoundingClientRect();
+  tip.textContent=b.dataset.hint||b.getAttribute('aria-label');
+  if(b.dataset.key)tip.append(make('kbd','',b.dataset.key));
+  tip.style.top=Math.max(4,Math.min(innerHeight-40,r.top+r.height/2-16))+'px';
+  tip.style.left=nav.getBoundingClientRect().right+9+'px';tip.hidden=false
+}
+nav.addEventListener('pointerover',hint);
+nav.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))hint(e)});
+for(const event of ['pointerout','focusout','pointerdown','scroll'])nav.addEventListener(event,()=>tip.hidden=true);
 function position(){if(fly.hidden||mobileLayout())return;const r=(anchor||searchButton).getBoundingClientRect(),rail=nav.getBoundingClientRect(),h=fly.offsetHeight;let left=rail.right+8;const w=fly.offsetWidth;if(left+w>innerWidth-10)left=Math.max(10,innerWidth-w-10);let top=Math.max(10,Math.min(r.top,innerHeight-h-10));fly.style.left=left+'px';fly.style.top=top+'px'}
 function dismiss(focus=false){if(fly.hidden)return false;fly.hidden=true;delete document.body.dataset.toolPalette;group=null;syncButtons();if(focus&&anchor?.isConnected)anchor.focus({preventScroll:true});return true}
 function activate(t){if(!t)return;
@@ -123,7 +213,8 @@ function setIndex(n,scroll=false){if(!rows.length){index=0;return}index=(n+rows.
 function render(){list.replaceChildren();list.scrollTop=0;
 const home=group==='all'&&!input.value.trim();
 if(home)list.append(directory);
-back.hidden=group==='all';rows=[];const q=input.value.trim(),all=catalog(),matches=searchTools(q,q||group==='all'?all:all.filter(g=>g.id===group));if(!q&&group==='all'){
+back.hidden=group==='all';rows=[];const q=input.value.trim(),all=catalog(),matches=searchTools(q,q||group==='all'?all:all.filter(g=>g.id===group));searchWrap.hidden=group!=='all'&&all.find(g=>g.id===group)?.items.length<7;
+if(!q&&group==='all'){
   const top=[];
   for(const [items,heading] of [[favorites,'Favorites'],[history,'Recent']]){
     for(const id of items){
@@ -135,33 +226,39 @@ back.hidden=group==='all';rows=[];const q=input.value.trim(),all=catalog(),match
   matches.unshift(...top)
 }
 let previous=null;for(const t of matches){if((group==='all'||q)&&previous!==t.groupLabel){const label=make('div','palette-group-label',t.groupLabel);list.append(label);previous=t.groupLabel}const b=make('button','palette-result');b.type='button';b.append(glyph(t.icon),make('span','palette-result-name',t.label));if(t.id==='recognition')b.append(make('span','palette-key',isRecognition()?'On':'Off'));else if(t.key)b.append(make('kbd','palette-key',t.key));else if(toolState?.id===t.id)b.append(glyph('check'));const i=rows.length;b.onclick=()=>activate(t);b.onmouseenter=()=>setIndex(i);b.onfocus=()=>setIndex(i);rows.push({el:b,t});const wrap=make('div','result-row');wrap.append(b);
+if(group==='board'&&!q&&['history','arrange'].includes(t.id))wrap.classList.add('action-break');
 if(!t.id.startsWith('frame:')){
   const saved=favorites.includes(t.id);
-  const star=make('button','save-tool',saved?'★':'☆');
-  star.title=(saved?'Remove from favorites · ':'Add to favorites · ')+t.label;
-  star.setAttribute('aria-label',star.title);star.setAttribute('aria-pressed',String(saved));
-  star.onclick=()=>{favorites=saved?favorites.filter(id=>id!==t.id):[...favorites,t.id];saveQuick();render();if(!mobileLayout())input.focus({preventScroll:true})};
-  wrap.append(star)
+  const pin=make('button','save-tool');pin.type='button';pin.append(glyph('pin'));
+  pin.title=(saved?'Unpin · ':'Pin to toolbar · ')+t.label;
+  pin.setAttribute('aria-label',pin.title);pin.setAttribute('aria-pressed',String(saved));
+  pin.onclick=()=>{favorites=saved?favorites.filter(id=>id!==t.id):[...favorites,t.id];const y=list.scrollTop;saveQuick();renderPins();syncButtons();render();
+    const row=rows.find(r=>r.t.id===t.id);
+    (row?.el.nextElementSibling||close).focus({preventScroll:true});list.scrollTop=y};
+  wrap.append(pin)
 }
 list.append(wrap)}if(!rows.length&&!(home&&mobileLayout()))list.append(make('p','palette-empty','No tools found. Try another search.'));setIndex(0);position()}
-function open(id='all',from=null){if(!fly.hidden&&group===id){dismiss(true);return}group=id;anchor=from||searchButton;fly.hidden=false;document.body.dataset.toolPalette='open';title.textContent=id==='all'?'Find a tool':groups.find(g=>g.id===id)?.label||'Tools';input.value='';render();syncButtons();if(!mobileLayout())input.focus({preventScroll:true});requestAnimationFrame(position)}
+function open(id='all',from=null){if(!fly.hidden&&group===id){dismiss(true);return}tip.hidden=true;group=id;anchor=from||searchButton;fly.hidden=false;document.body.dataset.toolPalette='open';title.textContent=id==='all'?'Find a tool':groups.find(g=>g.id===id)?.label||'Tools';input.value='';render();syncButtons();if(!mobileLayout())(searchWrap.hidden?rows[0]?.el||close:input).focus({preventScroll:true});requestAnimationFrame(position)}
 searchButton.onclick=()=>open('all',searchButton);close.onclick=()=>dismiss(true);input.oninput=render;
 fly.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();setIndex(index+(e.key==='ArrowDown'?1:-1),true)}else if(e.key==='Enter'&&e.target===input){e.preventDefault();activate(rows[index]?.t)}else if(e.key==='Escape'){e.preventDefault();dismiss(true)}});
-for(const g of groups){const row=make('div','tool-category');row.dataset.category=g.id;const button=make('button','category-main'),chevron=make('button','category-more');button.type=chevron.type='button';chevron.title='More '+g.label.toLowerCase()+' tools';chevron.setAttribute('aria-label',chevron.title);chevron.setAttribute('aria-controls','tool-palette');chevron.append(glyph('chevron-right'));button.onclick=()=>{if(mobileLayout()){
+for(const g of groups){const row=make('div','tool-category');row.dataset.category=g.id;const button=make('button','category-main'),chevron=make('button','category-more');button.type=chevron.type='button';chevron.title='More '+g.label.toLowerCase()+' tools';chevron.setAttribute('aria-label',chevron.title);chevron.setAttribute('aria-controls','tool-palette');chevron.removeAttribute('title');button.onclick=()=>{if(mobileLayout()){
  if(g.id==='draw'||g.id==='erase'||g.id==='select'){
    const t=g.items[0];if(toolState?.id!==t.id){activate({...t,group:g.id});return}
  }
  open(g.id,button);return
 }const t=remembered(g);if(t)activate({...t,group:g.id});else open(g.id,button)};button.oncontextmenu=e=>{e.preventDefault();open(g.id,button)};chevron.onclick=()=>open(g.id,chevron);row.append(button,chevron);nav.append(row);groupButtons.set(g.id,{button,chevron})}
-nav.append(instrumentStrip);
+nav.append(instrumentStrip,fold);
 document.addEventListener('pointerdown',e=>{if(!fly.hidden&&!fly.contains(e.target)&&!nav.contains(e.target))dismiss()},true);
 function positionSearch(compact){
+  nav.classList.toggle('rail',!compact);
+  if(compact)collapse(false);
   if(compact)nav.append(searchButton);
   else nav.prepend(searchButton);
 }
 let compact=mobileLayout();
 positionSearch(compact);
 window.addEventListener('resize',()=>{
+ if(innerWidth>1100)collapse(false);
  if(compact!==mobileLayout()){
    compact=mobileLayout();
    positionSearch(compact);
