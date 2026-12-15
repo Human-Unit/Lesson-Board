@@ -32,6 +32,7 @@ Use the shared CSS variables in [precision.css](precision.css) and the appearanc
 
 - Keep a curved handle outside the scroll area. Click it or swipe toward the screen edge to tuck the dock away. Reverse the gesture to reveal it. Remember the dock state locally. The transition lasts 220 ms unless motion is reduced.
 - Allow automatic hiding at the start of a drawing or erasing action through Settings → Appearance. Leave this option off by default. Keep navigation and selection available without triggering it.
+- Hide inactive floating controls after five seconds by default. Settings → Appearance → Hide idle controls offers three, five or ten seconds and Never. Keep the handle, open panels and object actions available. Restore controls on mouse movement, keyboard use or a handle tap. Keep this temporary state separate from the saved dock preference.
 - Tab on the canvas toggles temporary focus mode. Escape restores the prior layout. Preserve normal Tab navigation within controls, editing surfaces, dialogs and tool search.
 - Use dark floating controls on either paper theme. Adapt the larger reading surfaces to the selected glass theme. Keep selection outlines, visible focus, and text labels alongside colored indicators. Show the actual stroke color on a black or white sample background selected by relative luminance.
 

@@ -191,7 +191,7 @@ function appearanceSection(appearance,grid){
   }
   appearance.replaceChildren(heading,
     card('Canvas',label('Canvas theme'),label('Canvas pattern'),grid),
-    card('Interface',label('Glass theme'),opacity,label('Auto-hide tools when drawing')),
+    card('Interface',label('Glass theme'),opacity,label('Hide idle controls'),label('Auto-hide tools when drawing')),
     card('Accent',label('Accent color'),intensity));
 }
 function buildSettings(heading){

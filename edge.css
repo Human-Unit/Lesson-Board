@@ -168,3 +168,13 @@ body.canvas-focus :is(header.glass,#people,.glass.zoom,#inkControls,#frameBar,.q
  }
  body:not(.performance) #dock-handle::before{transition:transform 220ms ease}
 }
+
+/* Keep the reveal handle and selection actions available during quiet periods. */
+body.controls-idle :is(header.glass,#people,.glass.zoom,#inkControls,#frameBar,#phoneFrame){
+  opacity:0!important;pointer-events:none!important;visibility:hidden
+}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.performance) :is(header.glass,#people,.glass.zoom,#inkControls,#frameBar,#phoneFrame){
+    transition:opacity 180ms ease,visibility 180ms
+  }
+}

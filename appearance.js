@@ -35,6 +35,7 @@ if(wasDark!==dark)window.dispatchEvent(new Event('lesson-paper'))
 }
 appearance();
 document.body.dataset.autoHide=String(!!pref.autoHide);
+document.body.dataset.idleSeconds=String(pref.idleSeconds??5);
 // Add a small control extension to the same native socket. Existing transport keeps ownership of reconnects, ACKs and drawing messages.
 let actor=null;const others=new Map();let lastBring=0;
 function control(m){if(m?.kind==='joined')return;if(m?.kind==='presence'&&m.id!==actor&&typeof m.name==='string'){others.set(m.id,{name:m.name,last:Date.now()});return}if(m?.kind==='leave'){others.delete(m.from);return}if(m?.kind==='roster'){for(const id of others.keys())if(!m.peers?.includes(id))others.delete(id);return}if(m?.kind!=='navigate'||m.from===actor||m.target&&m.target!==actor||!pref.allowBring)return;if(!Number.isFinite(m.x)||!Number.isFinite(m.y)||Math.abs(m.x)>1e7||Math.abs(m.y)>1e7)return;if(m.frame){window.dispatchEvent(new CustomEvent('lesson-visit',{detail:m.frame}));return}
@@ -75,6 +76,11 @@ setting(sec,'Accent color','color',pref.accent,v=>{pref.accent=v;appearance()});
 setting(sec,'Background accent intensity','range',pref.tint,v=>{pref.tint=v;appearance()},{min:0,max:70});
 setting(sec,'Canvas pattern','select',pref.pattern,v=>{pref.pattern=v;appearance()},{options:[['grid','Square grid'],['dots','Dots'],['plain','Plain']]});
 setting(sec,'Canvas theme','select',pref.canvas,v=>{pref.canvas=v;appearance()},{options:[['light','Light'],['dark','Dark']]});
+setting(sec,'Hide idle controls','select',String(pref.idleSeconds??5),v=>{
+  pref.idleSeconds=Number(v);save();
+  document.body.dataset.idleSeconds=v;
+  window.dispatchEvent(new Event('lesson-idle-change'))
+},{options:[['3','After 3 seconds'],['5','After 5 seconds'],['10','After 10 seconds'],['0','Never']]});
 setting(sec,'Auto-hide tools when drawing','checkbox',!!pref.autoHide,v=>{
   pref.autoHide=v;save();document.body.dataset.autoHide=String(v);
   window.dispatchEvent(new CustomEvent('lesson-dock-auto',{detail:v}))
