@@ -1,43 +1,40 @@
-# Precision Glass — Lesson Board
+# Lesson Board design guide
 
-## Direction
-A mathematical instrument, not a decorative dashboard. Borrow the familiarity of professional whiteboards and the lightness of frosted desktop chrome. Keep the infinite canvas unframed.
+Keep the infinite canvas open and legible. Controls should be easy to find while teaching, then recede while someone writes. The visual language uses lightly frosted toolbars, compact controls, and solid surfaces for settings and object properties.
 
-Reference framework: [Impeccable](https://github.com/pbakaus/impeccable), Operate mode. These are project-specific rules, not a claim that its CLI audit has run.
+## Visual tokens
 
-## Tokens
-- Light: canvas neutral, surface #FFFFFF, text #25282E, secondary #5B626C, border #D9DCE1.
-- Dark: surface #252930, text #F0F1F3, secondary #B8BEC8, border #484E58.
-- Default accent #47596E; user accents are allowed. Never use arbitrary accent colors for small text contrast.
-- Typeface: system UI / Segoe UI. 12px supporting text, 13–14px controls, 16px panel headings, 20px dialog titles.
-- Spacing: 4, 8, 12, 16, 24px. Radii: 6px small, 8px controls, 12px floating panels, 16px dialogs.
-- One restrained elevation; 9px chrome blur. Default glass opacity 84%; existing personal opacity settings are respected.
-- Solid settings and object-property surfaces. No nested blur or colored shadows.
-- Motion 140ms, reduce motion when requested.
+Use the shared CSS variables in [precision.css](precision.css) and the appearance preferences in [design-model.js](design-model.js).
 
-## Interaction rules
-- Tool palette remains visible; show active state using neutral fill plus an accent marker.
-- Context toolbar: pen/line/arrow/shapes show ink and width; eraser shows width only; text/math/sticky show ink only, font size lives in their editor. Hide it for pan/select/image. Geometry fill and other object properties remain in the existing selection panel.
-- Keep undo, redo, participants, share, gear, zoom on the main board.
-- Settings have Appearance, Controls, Collaboration, Advanced. One section at a time; shortcuts collapsed. Use flat preference rows, native controls, and clear danger styling for destructive actions.
-- Canvas tint is personal and optional. Existing preferences are preserved; fresh browsers use a quiet light theme with 6% tint.
-- Keep real connection text and avoid invented metrics or status.
-- Visible focus, accessible names, reduced-motion support, responsive layout and keyboard shortcuts. Do not claim accessibility compliance without browser testing.
+| Token | Light | Dark |
+| --- | --- | --- |
+| Surface | `#FFFFFF` | `#252930` |
+| Primary text | `#25282E` | `#F0F1F3` |
+| Secondary text | `#5B626C` | `#B8BEC8` |
+| Border | `#D9DCE1` | `#484E58` |
 
-## Anti-patterns
-No default purple glow, ornamental gradients, rainbow UI buttons, card-on-card layouts, decorative badges, inconsistent radii, unnecessary tool properties, or duplicated settings. Functional gradients such as the adjustable canvas tint and slider progress are allowed.
+- Use system UI or Segoe UI. Use 12 px for supporting text, 13–14 px for controls, and 16 px for panel headings.
+- Use the 4, 8, 12, 16, and 24 px spacing scale. Use radii of 6 px for small controls, 8 px for buttons, 12 px for floating panels, and 16 px for dialogs.
+- Default glass opacity is 84% with a 9 px blur. Use a restrained shadow. The phone layout uses near-opaque surfaces with blur disabled.
+- The default accent is `#47596E`. Custom accents can mark selection, and primary and secondary text use contrast-aware tokens.
+- Use the purple parabola for the app icon. Keep the icon consistent across the desktop header, browser tab, and home-screen installation.
+- Use short transitions for interface feedback and respect reduced-motion preferences. Keep direct canvas input responsive while panels animate.
 
-## Regression gate
-Check both themes, custom accent/opacity, mobile sizing, all tools, keyboard shortcuts, middle/right drag, settings open/close and each section, selection properties, image/LaTeX entry, and live collaboration. Browser and performance checks must be reported separately from pure logic tests.
+## Desktop and phone layouts
 
-## v19 teaching flow
-Use one nonmodal composer for content: create near click, edit in a docked inspector. No blocking content dialogs or browser naming prompts. Drafts commit only on explicit Apply/Insert; Escape cancels. Keep one primary action, remember typography, preview math immediately, offer advanced settings progressively. Default geometry and instruments insert directly. Group/search math tools; selection UI shows only applicable actions. Follow status has an explicit stop action. Local history is visibly local and restore adds copies. Settings remains a dedicated modal; destructive board-wide actions retain confirmation.
+- **Desktop.** The left tool rail groups tools by task. The main button reopens the last tool in its category. The adjacent control opens the flyout. Global search supports names, aliases, and keyboard navigation.
+- **Phone.** The whole bottom tool dock scrolls horizontally. Keep key drawing tools easy to reach and apply safe-area padding. Give the keyboard room when opening an editor. Keep dock scrolling separate from canvas gestures.
+- **Canvas input.** One finger draws and two fingers pan or zoom. On desktop, a right-click opens the canvas or object menu. Right- and middle-button dragging pan according to user preferences. Preserve keyboard shortcuts such as P for Pen, Q for Select, and V for Drag.
+- **Context controls.** Show only settings relevant to the active tool. For example, Pen shows ink and width, and the stroke eraser shows width. Keep properties and quick actions easy to dismiss.
 
-## v20 grouped tool rail
-Nine categories and global tool search on the left. Main category button activates last-used tool (or opens category until selected); chevron opens flyout. Right click also opens category. Ctrl/Cmd+K searches all tools, arrows and Enter navigate results, Escape closes. Search matches names, categories, aliases and shortcuts. One flyout, no permanent math library on right. Keep existing bottom contextual ink controls and right object inspector. Original engine tool buttons are hidden compatibility targets for shortcuts.
+## Editing and collaboration
 
-## v21 geometry
-Choose horizontal, vertical, square or circle fraction diagrams with equal-area subdivisions. Angles: drag from vertex, Shift snaps to 15°, click uses previous degree, select to drag ray or edit degrees with live preview. Edits commit once per gesture. Frames behind content, border/title selection, dedicated name and fit controls; deleting a frame leaves contents untouched.
+- Keep text, formula, and diagram editing in the nonmodal composer. Commit on an explicit action. Escape dismisses the editor and preserves draft behavior where supported. Surface loading and invalid formula states next to the input.
+- Select and edit individual shapes, including overlapping ones. Offer the next object through the context menu. On phones, expose object actions through the quick bar and properties through an explicit control.
+- Keep fraction parts equal in horizontal, vertical, square, and circular layouts. While an angle is dragged, update its readout and commit the edit when the gesture ends.
+- Lesson pages are navigable frames. Organizing or deleting a frame leaves its contents on the canvas. Render thumbnails for visible pages and refresh the ones affected by edits.
+- Follow and show-page actions should give recipients a clear way back to their previous view. Keep guest editing and connection status clear. Label WebSocket round-trip time accurately when showing it.
+- Keep settings grouped into Appearance, Controls, Collaboration, and Advanced. Use a sidebar on desktop and a bottom sheet on phones. Keep category navigation accessible during scrolling. Confirm destructive board-wide actions.
+- Give icon buttons accessible names, preserve visible keyboard focus, and keep text and cursors legible in both themes. Adapt dark ink for a dark canvas through display colors while preserving the underlying shared ink value.
 
-## v22 phone layout
-Keep the left tool rail; on narrow touch viewports each category is a full tap target, opening its tool list without automatically raising the keyboard. Draw with one finger; two fingers pan and pinch in one gesture without committing the pending stroke. After pinching, require all fingers lifted before new drawing. Touch object eraser stages changes until release. Selected objects expose an explicit Properties button on mobile instead of automatically obscuring the canvas. Use safe-area padding, visual viewport sizing for the keyboard, larger geometry handles, and compact nonmodal editors. Desktop mouse and keyboard remain independent.
+See [PRODUCT.md](PRODUCT.md) for user goals and [AGENTS.md](AGENTS.md) for verification guidance.

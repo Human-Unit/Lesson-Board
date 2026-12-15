@@ -1,23 +1,33 @@
-# Lesson Board — product context
+# Lesson Board product guide
 
-## Purpose
-A lightweight real-time whiteboard for mathematics lessons and remote teaching. A teacher and student need to draw, explain equations, paste textbook exercises, manipulate geometry, and move through one shared canvas without registration.
+Lesson Board is a lightweight, real-time whiteboard for teaching mathematics during a video call. A tutor can open the board, share its link, and work through an exercise with a student in the browser. Both can start drawing as guests.
 
-## Users and environment
-Teachers and students using laptops, mice, touchpads and ordinary browsers during a video call. Low latency and usable screen space matter more than decorative features.
+## Who it serves
 
-## Primary tasks
-- Draw or erase without interruption; switch tools with shortcuts.
-- Paste exercise images, insert LaTeX and construct geometric figures.
-- See collaborators and their cursors; bring participants to a relevant area.
-- Navigate, zoom, undo and redo reliably.
-- Customize personal controls and appearance without affecting other participants.
+- Tutors who explain a calculation, demonstrate a construction, or prepare a sequence of exercises.
+- Students who solve problems on the same board and need to see the tutor’s cursor, marks, and diagrams as they appear.
+- People using mice, touchpads, touchscreens, or styluses on desktop and mobile browsers.
 
-## Product constraints
-One borderless board, no compulsory account, existing WebSocket transport, local preferences and browser-local board persistence. Shared server memory is temporary. The public URL permits guest editing; never promise private or durable cloud storage.
+## Core workflows
 
-## Design mode
-Operate. The drawing surface is the work; the interface should recede. Precision, predictability, readable contrast, input feedback and keyboard access take priority over decoration.
+1. **Join and write.** Open the shared board, draw with the pen, switch to the eraser or a geometry tool, then undo or redo a change.
+2. **Explain an exercise.** Paste a textbook image, insert an animated GIF or a formula, and use geometry, fractions, graphs, or virtual instruments.
+3. **Work through a lesson.** Organize examples and practice areas into lesson pages. Follow a participant or bring collaborators to an area if they allow it. Return to your own view afterward.
+4. **Keep a copy.** Save local lesson snapshots, export an editable backup, or export a PNG of the current view. Editable backups preserve GIF animation.
 
-## Success criteria
-A student can join and draw immediately; a teacher can explain an exercise without hunting through settings. No redundant panels, obstructive decorations, or false connection indicators. Design changes must preserve synchronization, keyboard behavior, drawing geometry and existing settings.
+## Scope and data
+
+- The public deployment is a single shared board. Anyone with the link can edit it. Object locks help prevent accidental edits. Private classrooms and role-based permissions are potential future work.
+- Shared board records sync over WebSockets and persist through the configured server storage. Browser-local copies help recover work. Personal preferences and local lesson snapshots stay on the device.
+- GIF files can be up to 3 MB and 2048 pixels per side. The board keeps the original animation. PNG exports are still images.
+- The first formula render loads MathJax on demand and requires connectivity if the library is unavailable locally.
+
+## What success looks like
+
+- A student reaches the pen and starts writing immediately after opening the link.
+- Drawing, erasing, and moving objects feel responsive while collaborators are active.
+- A tutor can show an example, switch to a practice area, and recover the previous view without losing work.
+- A phone user can reach tools, page navigation, and object actions without giving up most of the canvas.
+- Reconnecting restores shared work and handles conflicts predictably. Connection indicators reflect the actual connection state.
+
+See [DESIGN.md](DESIGN.md) for interface decisions, [AGENTS.md](AGENTS.md) for contributor guidance, and [ROADMAP.md](ROADMAP.md) for proposed work.
