@@ -1,3 +1,4 @@
+import {openGifPicker} from './gif-picker.js';
 import {objectName,selectionFor,objectsAt} from './object-selection.js';
 import {createBoardMenu} from './board-menu.js';
 import {lessonPages,nextPageOrder,moveLessonPage,mountLessonPages,pageTitle} from './lesson-pages.js';
@@ -223,6 +224,30 @@ function renderLive(draft){
   }
 }
 
+function gifCreditText(s){
+  const credit=s.gifCredit;
+  if(s.type!=='image'||!credit||typeof credit.license!=='string')return '';
+  const author=typeof credit.author==='string'?credit.author.trim().slice(0,200):'';
+  return [author,credit.license.slice(0,80),'Wikimedia Commons'].filter(Boolean).join(' · ');
+}
+
+function addGifSource(s){
+  const credit=gifCreditText(s);
+  if(!credit)return;
+  const title=typeof s.gifCredit.title==='string'?s.gifCredit.title.slice(0,180):'';
+  note([title,credit].filter(Boolean).join(' · '));
+  try{
+    const url=new URL(s.gifCredit.source);
+    if(url.origin!=='https://commons.wikimedia.org'||!url.pathname.startsWith('/wiki/File:'))return;
+    const link=document.createElement('a');
+    link.href=url.href;
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    link.textContent='GIF source and license';
+    panel.append(link);
+  }catch{}
+}
+
 function renderShape(s){
 const ink=validColor(s.color)?s.color:'#303047';
 const visible=s.type==='sticky'||s.type==='image'?ink:displayInk(ink);
@@ -231,7 +256,12 @@ const{w,h}=s,g=node('g',{'data-id':s.id,transform:shapeTransform(s)}),st={stroke
   g.append(node('rect',{width:w,height:h,fill:'transparent'}));
   if(renderMath(g,s,node,document.body.classList.contains('dark')))return g
 }if(s.dashed)st['stroke-dasharray']='8 5';const line=(a,b,c,d)=>g.append(node('line',{x1:a,y1:b,x2:c,y2:d,...st,fill:'none'})),arrow=(a,b,c,d)=>{line(a,b,c,d);let t=Math.atan2(d-b,c-a);line(c,d,c-12*Math.cos(t-.5),d-12*Math.sin(t-.5));line(c,d,c-12*Math.cos(t+.5),d-12*Math.sin(t+.5))},poly=p=>{g.append(node('polygon',{points:p.map(q=>q.join(',')).join(' '),...st}));if(s.labels)p.forEach((q,i)=>g.append(node('text',{x:q[0]+(q[0]<w/2?-12:6),y:q[1]+(q[1]<h/2?-7:15),fill:st.stroke,'font-size':15},String.fromCharCode(65+i))))};
-if(s.type==='pen'||s.type==='eraser'){paintInk(g,s,st)}else if(s.type==='line'||s.type==='arrow'){let a=s.fx?w:0,b=s.fy?h:0;(s.type==='arrow'?arrow:line)(a,b,w-a,h-b)}else if(s.type==='ellipse'||s.type==='circle')g.append(node('ellipse',{cx:w/2,cy:h/2,rx:w/2,ry:h/2,...st}));else if(s.type==='triangle')poly([[w/2,0],[w,h],[0,h]]);else if(s.type==='right'){poly([[0,0],[w,h],[0,h]]);g.append(node('path',{d:'M0 '+(h-14)+' H14 V'+h,...st,fill:'none'}))}else if(s.type==='rhombus')poly([[w/2,0],[w,h/2],[w/2,h],[0,h/2]]);else if(s.type==='trapezoid')poly([[w*.23,0],[w*.77,0],[w,h],[0,h]]);else if(s.type==='parallelogram')poly([[w*.25,0],[w,0],[w*.75,h],[0,h]]);else if(s.type==='polygon'){let n=Math.max(3,Math.min(12,Math.round(s.sides)||6));poly(Array.from({length:n},(_,i)=>[w/2+w/2*Math.cos(i*2*Math.PI/n-Math.PI/2),h/2+h/2*Math.sin(i*2*Math.PI/n-Math.PI/2)]))}else if(s.type==='angle'){const {a,rad,r,cx,cy,base,ray}=angleLayout(w,h,s.angle??60),q=r*.32;line(cx,cy,...base);line(cx,cy,...ray);if(a===90)g.append(node('path',{d:'M'+(cx+q)+' '+cy+' V'+(cy-q)+' H'+cx,...st,fill:'none'}));else if(a>0)g.append(node('path',{d:'M'+(cx+q)+' '+cy+' A'+q+' '+q+' 0 0 0 '+(cx+q*Math.cos(rad))+' '+(cy-q*Math.sin(rad)),...st,fill:'none'}));g.append(node('text',{x:cx+r*.57*Math.cos(rad/2),y:cy-r*.57*Math.sin(rad/2)-5,fill:st.stroke,'font-size':Math.min(18,Math.max(9,r*.17)),'text-anchor':'middle'},a+'°'))}else if(s.type==='axes'){arrow(0,h/2,w,h/2);arrow(w/2,h,w/2,0);let tick=Math.max(24,Math.max(w,h)/80);for(let a=w/2%tick;a<w;a+=tick)line(a,h/2-3,a,h/2+3);for(let a=h/2%tick;a<h;a+=tick)line(w/2-3,a,w/2+3,a)}else if(s.type==='image'||s.type==='latex'){if(/^data:image\/(?:png|jpeg|webp|gif|svg\+xml);base64,/.test(s.src||''))g.append(node('image',{href:s.src,width:w,height:h,preserveAspectRatio:'none',...(s.type==='latex'&&visible!==ink?{style:'filter:brightness(0) invert(1)'}:{})}));else g.append(node('text',{x:0,y:32,fill:st.stroke,'font-size':32},s.text||''))}else if(s.type==='text'||s.type==='sticky'){if(s.type==='sticky')g.append(node('rect',{width:w,height:h,rx:9,fill:'#fff0a3'}));String(s.text||'').split('\n').slice(0,100).forEach((v,i)=>g.append(node('text',{x:s.type==='sticky'?12:0,y:(s.font||24)*(i+1),fill:st.stroke,'font-size':s.font||24,'font-family':'system-ui'},v)))}else if(s.type==='frame'){g.append(node('rect',{width:w,height:h,fill:'none',stroke:'transparent','stroke-width':Math.max(8,st['stroke-width']),'pointer-events':'stroke'}));g.append(node('rect',{width:w,height:h,rx:3,fill:'none',stroke:st.stroke,'stroke-width':Math.min(3,st['stroke-width']),'stroke-dasharray':'6 4','pointer-events':'stroke'}));if(s.label)g.append(node('text',{x:6,y:-9,fill:st.stroke,'font-size':Math.min(18,Math.max(12,w/25)),'font-family':'system-ui','font-weight':'550','pointer-events':'visiblePainted'},s.label));return g}else if(s.type==='rect'||s.type==='square')poly([[0,0],[w,0],[w,h],[0,h]]);else g.append(node('rect',{width:w,height:h,...st,'stroke-dasharray':'8 5'}));if(s.label)g.append(node('text',{x:w/2,y:h+20,'text-anchor':'middle',fill:st.stroke,'font-size':16},s.label));return g}
+if(s.type==='pen'||s.type==='eraser'){paintInk(g,s,st)}else if(s.type==='line'||s.type==='arrow'){let a=s.fx?w:0,b=s.fy?h:0;(s.type==='arrow'?arrow:line)(a,b,w-a,h-b)}else if(s.type==='ellipse'||s.type==='circle')g.append(node('ellipse',{cx:w/2,cy:h/2,rx:w/2,ry:h/2,...st}));else if(s.type==='triangle')poly([[w/2,0],[w,h],[0,h]]);else if(s.type==='right'){poly([[0,0],[w,h],[0,h]]);g.append(node('path',{d:'M0 '+(h-14)+' H14 V'+h,...st,fill:'none'}))}else if(s.type==='rhombus')poly([[w/2,0],[w,h/2],[w/2,h],[0,h/2]]);else if(s.type==='trapezoid')poly([[w*.23,0],[w*.77,0],[w,h],[0,h]]);else if(s.type==='parallelogram')poly([[w*.25,0],[w,0],[w*.75,h],[0,h]]);else if(s.type==='polygon'){let n=Math.max(3,Math.min(12,Math.round(s.sides)||6));poly(Array.from({length:n},(_,i)=>[w/2+w/2*Math.cos(i*2*Math.PI/n-Math.PI/2),h/2+h/2*Math.sin(i*2*Math.PI/n-Math.PI/2)]))}else if(s.type==='angle'){const {a,rad,r,cx,cy,base,ray}=angleLayout(w,h,s.angle??60),q=r*.32;line(cx,cy,...base);line(cx,cy,...ray);if(a===90)g.append(node('path',{d:'M'+(cx+q)+' '+cy+' V'+(cy-q)+' H'+cx,...st,fill:'none'}));else if(a>0)g.append(node('path',{d:'M'+(cx+q)+' '+cy+' A'+q+' '+q+' 0 0 0 '+(cx+q*Math.cos(rad))+' '+(cy-q*Math.sin(rad)),...st,fill:'none'}));g.append(node('text',{x:cx+r*.57*Math.cos(rad/2),y:cy-r*.57*Math.sin(rad/2)-5,fill:st.stroke,'font-size':Math.min(18,Math.max(9,r*.17)),'text-anchor':'middle'},a+'°'))}else if(s.type==='axes'){arrow(0,h/2,w,h/2);arrow(w/2,h,w/2,0);let tick=Math.max(24,Math.max(w,h)/80);for(let a=w/2%tick;a<w;a+=tick)line(a,h/2-3,a,h/2+3);for(let a=h/2%tick;a<h;a+=tick)line(w/2-3,a,w/2+3,a)}else if(s.type==='image'||s.type==='latex'){if(/^data:image\/(?:png|jpeg|webp|gif|svg\+xml);base64,/.test(s.src||''))g.append(node('image',{href:s.src,width:w,height:h,preserveAspectRatio:'none',...(s.type==='latex'&&visible!==ink?{style:'filter:brightness(0) invert(1)'}:{})}));else g.append(node('text',{x:0,y:32,fill:st.stroke,'font-size':32},s.text||''))}else if(s.type==='text'||s.type==='sticky'){if(s.type==='sticky')g.append(node('rect',{width:w,height:h,rx:9,fill:'#fff0a3'}));String(s.text||'').split('\n').slice(0,100).forEach((v,i)=>g.append(node('text',{x:s.type==='sticky'?12:0,y:(s.font||24)*(i+1),fill:st.stroke,'font-size':s.font||24,'font-family':'system-ui'},v)))}else if(s.type==='frame'){g.append(node('rect',{width:w,height:h,fill:'none',stroke:'transparent','stroke-width':Math.max(8,st['stroke-width']),'pointer-events':'stroke'}));g.append(node('rect',{width:w,height:h,rx:3,fill:'none',stroke:st.stroke,'stroke-width':Math.min(3,st['stroke-width']),'stroke-dasharray':'6 4','pointer-events':'stroke'}));if(s.label)g.append(node('text',{x:6,y:-9,fill:st.stroke,'font-size':Math.min(18,Math.max(12,w/25)),'font-family':'system-ui','font-weight':'550','pointer-events':'visiblePainted'},s.label));return g}else if(s.type==='rect'||s.type==='square')poly([[0,0],[w,0],[w,h],[0,h]]);else g.append(node('rect',{width:w,height:h,...st,'stroke-dasharray':'8 5'}));const credit=gifCreditText(s);
+if(credit){
+  const caption=credit.length>100?credit.slice(0,97)+'…':credit;
+  g.append(node('text',{x:0,y:h+14,fill:st.stroke,'font-size':11,'pointer-events':'none'},caption));
+}
+if(s.label)g.append(node('text',{x:w/2,y:h+20,'text-anchor':'middle',fill:st.stroke,'font-size':16},s.label));return g}
 const cursorNodes=new Map();
 const effects=node('g', {id:'canvas-effects','pointer-events':'none','aria-hidden':'true'});
 world.after(effects);
@@ -457,9 +487,8 @@ function readImageData(blob){
   });
 }
 
-async function importImage(file){
-  if(!file)return;
-  const position={...mouse};
+async function importImage(file,{credit,signal,position={...mouse},maxSide=1200}={}){
+  if(!file)return false;
   let url;
   try{
     const header=await file.slice(0,10).arrayBuffer();
@@ -484,7 +513,7 @@ async function importImage(file){
     const image=new Image();
     image.src=url;
     try{await image.decode()}catch{throw Error('Image could not be loaded')}
-    const scale=Math.min(1,1200/Math.max(image.naturalWidth,image.naturalHeight));
+    const scale=Math.min(1,maxSide/Math.max(image.naturalWidth,image.naturalHeight));
     const w=Math.max(1,Math.round(image.naturalWidth*scale));
     const h=Math.max(1,Math.round(image.naturalHeight*scale));
 
@@ -499,11 +528,15 @@ async function importImage(file){
       src=canvas.toDataURL('image/webp',.86);
       if(src.length>3500000)src=canvas.toDataURL('image/jpeg',.72);
     }
+    if(signal?.aborted)return false;
     const shape={...fresh('image',position),src,w,h};
+    if(gif && credit)shape.gifCredit=credit;
     op(shape);
     selectObjects([shape]);
+    return true;
   }catch(error){
-    toast(error.message||'Image could not be loaded');
+    if(!signal?.aborted)toast(error.message||'Image could not be loaded');
+    return false;
   }finally{
     if(url)URL.revokeObjectURL(url);
   }
@@ -535,7 +568,7 @@ if(n.math?.kind==='compass'&&n.math.radius){n.w=n.h=Math.max(22,Math.min(2002,n[
 function syncMobileInspector(){const prop=panelMode==='properties'&&!!current();if(!prop){mobileSelection=null;mobileInspectorOpen=false}else if(mobileSelection!==selected){mobileSelection=selected;mobileInspectorOpen=false}const el=$('mobileProperties');if(el){el.hidden=!prop;el.setAttribute('aria-expanded',String(mobileInspectorOpen));el.textContent=mobileInspectorOpen?'Hide properties':'Properties'}panel.classList.toggle('mobile-properties-collapsed',prop&&!mobileInspectorOpen)}
 function renderPanel(){syncMobileInspector();if(angleDraft){angleDraft=null;draw(false)}panel.hidden=!panelMode;panel.replaceChildren();if(!panelMode)return;button('× Close',()=>{if(mobileLayout()&&panelMode==='properties'){mobileInspectorOpen=false;syncMobileInspector();return}panelMode=null;renderPanel()});if(panelMode==='extras'){extraPanel();return}if(panelMode==='history'){historyPanel();return}if(panelMode==='shapes'){heading('Geometry');for(const[k,l]of[['rect','Rectangle'],['square','Square'],['ellipse','Ellipse'],['circle','Circle'],['triangle','Triangle'],['right','Right triangle'],['rhombus','Rhombus'],['trapezoid','Trapezoid'],['parallelogram','Parallelogram'],['polygon','Polygon'],['angle','Angle'],['axes','Coordinate axes'],['frame','Frame']]){let b=button(l,()=>{shapeTool=k;panelMode=null;renderPanel()});b.style.width='100%';b.style.textAlign='left';b.classList.toggle('active',shapeTool===k)}}if(panelMode==='people'){heading('Participants · '+(remote.size+1));field('Your name','text',name,v=>{name=v.trim().slice(0,40)||'Guest '+actor.slice(0,4);put('lesson-board-guest-name',name);net?.cursor(profile());present()},{maxLength:40});for(const p of [{id:actor,name,color},...remote.values()]){let row=document.createElement('div'),a=document.createElement('span');row.className='row';row.style.margin='8px 0';a.className='avatar';a.style.background=p.color;a.textContent=p.name.slice(0,2);row.append(a,document.createTextNode(p.name+(p.id===actor?' (you)':'')));panel.append(row);if(p.id!==actor)button(followId===p.id?'Stop following '+p.name:'Follow '+p.name,()=>{followId=followId===p.id?null:p.id;
 if(followId){rememberView();panelMode=null;renderPanel();const f=records.get(p.camera?.frame)?.shape;if(f)fit(f,true)}
-updateFollowStatus();renderPanel();toast(followId?'Following '+p.name:'Stopped following')})}button('Copy invite',invite);button('Sync now',()=>{net?.sync();toast('Requested missing changes')});button('Reconnect',()=>{net?.reconnect();toast('Reconnecting signaling')});note(connection.relays+' signaling methods · '+connection.links+' peer links. '+(connection.rtcError?'A network may block direct WebRTC; try another network. ':'')+'No host required. History is saved in this browser.')}if(panelMode==='settings'){heading('Board settings');field('Grid','checkbox',grid,v=>{grid=v;$('gridBg').style.display=v?'':'none'});field('Snap to grid','checkbox',snap,v=>snap=v);field('Dark canvas','checkbox',document.body.classList.contains('dark'),v=>document.body.classList.toggle('dark',v));button('Export PNG',exportPNG);button('Download editable backup',()=>download(new Blob([JSON.stringify([...records.values()])],{type:'application/json'}),'lesson-board.json'));button('Import backup',()=>$('backup').click());button('Import legacy local drawings',importLegacy);button('New board',()=>{if(confirm('Create a new board? Current link and data remain available.'))location.href='?room='+uuid()});button('Clear board',()=>{if(confirm('Clear this shared board?'))batchOps(shapes().map(s=>({s,del:true})));selected=null;selectedSet.clear();draw()});note('Shared drawings are saved. Anyone with this link can edit.')}if(panelMode==='properties'){let s=current();if(!s){panelMode=null;renderPanel();return}heading(selectedObjects().length>1?'Selection':s.math?mathNames[s.math.kind]||'Math object':({frame:'Lesson frame',text:'Text',latex:'Formula',sticky:'Sticky note'}[s.type]||objectName(s)));selectionActions();if(selectedObjects().length>1)return;if(s.locked){note('This object is locked. Unlock it to edit.');return}if(s.math){mathProperties(s);return}if(s.type==='frame'){note('Select the frame border or title. Its contents stay independently editable.');field('Name','text',s.label||'',v=>change('label',v.slice(0,100)));field('Border color','color',s.color||'#303047',v=>change('color',v));field('Width','number',Math.round(s.w),v=>change('w',v),{min:1,max:5000});field('Height','number',Math.round(s.h),v=>change('h',v),{min:1,max:5000});button('Fit frame in view',()=>focusShape(s));button('Show everyone',()=>shareFrame(s));button('Delete frame only',remove);return}if(['text','latex','sticky'].includes(s.type)){button('Edit content',()=>openEditor(s.type,{x:s.x,y:s.y},s));field('Rotation °','number',s.rot||0,v=>change('rot',v||0));button('Delete',remove);return}field('Stroke','color',s.color||'#303047',v=>change('color',v));field('Stroke width','number',s.width||3,v=>change('width',Math.max(1,Math.min(16,v||3))),{min:1,max:16});field('Width','number',Math.round(s.w),v=>change('w',v),{min:1,max:5000});field('Height','number',Math.round(s.h),v=>change('h',v),{min:1,max:5000});field('Rotation °','number',s.rot||0,v=>change('rot',v||0));if(!['image','latex','text','sticky','pen','eraser'].includes(s.type)){field('Fill','checkbox',!!s.fill,v=>change('fill',v?'#e5dfff':null));if(s.fill)field('Fill color','color',s.fill,v=>change('fill',v));field('Dashed outline','checkbox',s.dashed,v=>change('dashed',v));field('Vertex labels','checkbox',s.labels,v=>change('labels',v));field('Label','text',s.label||'',v=>change('label',v.slice(0,100)));if(s.type==='polygon')field('Sides','number',s.sides||6,v=>change('sides',Math.max(3,Math.min(12,Math.round(v)||6))));if(s.type==='angle')angleControls(s)}if(['text','latex','sticky'].includes(s.type))button('Edit content',()=>openEditor(s.type,{x:s.x,y:s.y},s));button('Duplicate',()=>duplicateObjects([s]));button('Delete',remove)}}
+updateFollowStatus();renderPanel();toast(followId?'Following '+p.name:'Stopped following')})}button('Copy invite',invite);button('Sync now',()=>{net?.sync();toast('Requested missing changes')});button('Reconnect',()=>{net?.reconnect();toast('Reconnecting signaling')});note(connection.relays+' signaling methods · '+connection.links+' peer links. '+(connection.rtcError?'A network may block direct WebRTC; try another network. ':'')+'No host required. History is saved in this browser.')}if(panelMode==='settings'){heading('Board settings');field('Grid','checkbox',grid,v=>{grid=v;$('gridBg').style.display=v?'':'none'});field('Snap to grid','checkbox',snap,v=>snap=v);field('Dark canvas','checkbox',document.body.classList.contains('dark'),v=>document.body.classList.toggle('dark',v));button('Export PNG',exportPNG);button('Download editable backup',()=>download(new Blob([JSON.stringify([...records.values()])],{type:'application/json'}),'lesson-board.json'));button('Import backup',()=>$('backup').click());button('Import legacy local drawings',importLegacy);button('New board',()=>{if(confirm('Create a new board? Current link and data remain available.'))location.href='?room='+uuid()});button('Clear board',()=>{if(confirm('Clear this shared board?'))batchOps(shapes().map(s=>({s,del:true})));selected=null;selectedSet.clear();draw()});note('Shared drawings are saved. Anyone with this link can edit.')}if(panelMode==='properties'){let s=current();if(!s){panelMode=null;renderPanel();return}heading(selectedObjects().length>1?'Selection':s.math?mathNames[s.math.kind]||'Math object':({frame:'Lesson frame',text:'Text',latex:'Formula',sticky:'Sticky note'}[s.type]||objectName(s)));selectionActions();if(selectedObjects().length>1)return;addGifSource(s);if(s.locked){note('This object is locked. Unlock it to edit.');return}if(s.math){mathProperties(s);return}if(s.type==='frame'){note('Select the frame border or title. Its contents stay independently editable.');field('Name','text',s.label||'',v=>change('label',v.slice(0,100)));field('Border color','color',s.color||'#303047',v=>change('color',v));field('Width','number',Math.round(s.w),v=>change('w',v),{min:1,max:5000});field('Height','number',Math.round(s.h),v=>change('h',v),{min:1,max:5000});button('Fit frame in view',()=>focusShape(s));button('Show everyone',()=>shareFrame(s));button('Delete frame only',remove);return}if(['text','latex','sticky'].includes(s.type)){button('Edit content',()=>openEditor(s.type,{x:s.x,y:s.y},s));field('Rotation °','number',s.rot||0,v=>change('rot',v||0));button('Delete',remove);return}field('Stroke','color',s.color||'#303047',v=>change('color',v));field('Stroke width','number',s.width||3,v=>change('width',Math.max(1,Math.min(16,v||3))),{min:1,max:16});field('Width','number',Math.round(s.w),v=>change('w',v),{min:1,max:5000});field('Height','number',Math.round(s.h),v=>change('h',v),{min:1,max:5000});field('Rotation °','number',s.rot||0,v=>change('rot',v||0));if(!['image','latex','text','sticky','pen','eraser'].includes(s.type)){field('Fill','checkbox',!!s.fill,v=>change('fill',v?'#e5dfff':null));if(s.fill)field('Fill color','color',s.fill,v=>change('fill',v));field('Dashed outline','checkbox',s.dashed,v=>change('dashed',v));field('Vertex labels','checkbox',s.labels,v=>change('labels',v));field('Label','text',s.label||'',v=>change('label',v.slice(0,100)));if(s.type==='polygon')field('Sides','number',s.sides||6,v=>change('sides',Math.max(3,Math.min(12,Math.round(v)||6))));if(s.type==='angle')angleControls(s)}if(['text','latex','sticky'].includes(s.type))button('Edit content',()=>openEditor(s.type,{x:s.x,y:s.y},s));button('Duplicate',()=>duplicateObjects([s]));button('Delete',remove)}}
 function remove(){const targets=selectedObjects().filter(s=>!s.locked);if(targets.length)batchOps(targets.map(s=>({s,del:true})));selected=null;selectedSet.clear();panelMode=null;renderPanel();draw()}async function invite(){try{await navigator.clipboard.writeText(location.href);toast('Public board link copied · Anyone with the link can edit')}catch{prompt('Copy this link:',location.href)}}function download(b,n){let a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}async function exportPNG(){try{let s=svg.cloneNode(true);for(const id of['selection','cursors','live','canvas-effects'])s.querySelector('#'+id).remove();s.querySelector('#paper').setAttribute('fill',document.body.classList.contains('dark')?'#191a22':'#fafafd');s.querySelector('#gridline').setAttribute('stroke','#e7e6ef');s.querySelectorAll('[stroke="var(--paper)"]').forEach(n=>n.setAttribute('stroke',document.body.classList.contains('dark')?'#191a22':'#fafafd'));s.setAttribute('width',innerWidth);s.setAttribute('height',innerHeight);let u=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(s)],{type:'image/svg+xml'})),im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=u});let c=document.createElement('canvas');c.width=innerWidth;c.height=innerHeight;c.getContext('2d').drawImage(im,0,0);URL.revokeObjectURL(u);c.toBlob(b=>download(b,'lesson-board.png'))}catch{toast('Export failed')}}
 $('backup').onchange=async e=>{
   const file=e.target.files[0];
@@ -934,6 +967,16 @@ if(panelMode==='extras'||panelMode==='shapes'){panelMode=null;renderPanel()}
 if(id.startsWith('shape:')){shapeTool=id.slice(6);choose('shapes',true);if(shapeTool==='angle')toast('Drag from vertex to draw an angle · Shift snaps to 15°');if(shapeTool==='frame')toast('Drag to create a frame');return}
 if(id.startsWith('math:')){createMath(id.slice(5));return}
 switch(id){
+case'gifs': {
+  const area=usableArea();
+  const position={x:(area.x+area.w*.2-ox)/scale,y:(area.y+area.h*.22-oy)/scale};
+  const maxSide=Math.min(1200,Math.min(area.w,area.h)*.58/scale);
+  openGifPicker({
+    insert:(file,credit,signal)=>importImage(file,{credit,signal,position,maxSide}),
+    upload:()=>$('file').click()
+  });
+  return;
+}
 case'recognition':recognition=!recognition;put('lesson-auto-shapes',recognition?'1':'0');toast('Shape recognition '+(recognition?'on':'off'));return;
 case'lesson-frame':createFrame();return;
 case'student-area':createFrame(true);return;

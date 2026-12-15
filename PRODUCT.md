@@ -11,7 +11,7 @@ Lesson Board is a lightweight, real-time whiteboard for teaching mathematics dur
 ## Core workflows
 
 1. **Join and write.** Open the shared board, draw with the pen, switch to the eraser or a geometry tool, then undo or redo a change.
-2. **Explain an exercise.** Paste a textbook image, insert an animated GIF or a formula, and use geometry, fractions, graphs, or virtual instruments.
+2. **Explain an exercise.** Paste a textbook image, search for a GIF on the board or insert a formula, and use geometry, fractions, graphs, or virtual instruments.
 3. **Work through a lesson.** Organize examples and practice areas into lesson pages. Follow a participant or bring collaborators to an area if they allow it. Return to your own view afterward.
 4. **Keep a copy.** Save local lesson snapshots, export an editable backup, or export a PNG of the current view. Editable backups preserve GIF animation.
 
@@ -19,7 +19,7 @@ Lesson Board is a lightweight, real-time whiteboard for teaching mathematics dur
 
 - The public deployment is a single shared board. Anyone with the link can edit it. Object locks help prevent accidental edits. Private classrooms and role-based permissions are potential future work.
 - Shared board records sync over WebSockets and persist through the configured server storage. Browser-local copies help recover work. Personal preferences and local lesson snapshots stay on the device.
-- GIF files can be up to 3 MB and 2048 pixels per side. The board keeps the original animation. PNG exports are still images.
+- GIF files can be up to 3 MB and 2048 pixels per side. The board keeps the original animation. GIF search uses Wikimedia Commons and includes source credits when adding a result. PNG exports are still images.
 - The first formula render loads MathJax on demand and requires connectivity if the library is unavailable locally.
 
 ## What success looks like
