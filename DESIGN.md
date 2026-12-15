@@ -47,6 +47,7 @@ Use the shared CSS variables in [precision.css](precision.css) and the appearanc
 
 ## Editing and collaboration
 
+- In Participants, edit your name in place and preserve drafts when guests join or leave. Prioritize copying the link when alone and bringing everyone together when guests are present. Keep individual actions beside each guest and put connection maintenance under the live status.
 - Place a sticky note directly at the chosen board point with N or the canvas menu. Focus the note immediately. Enter or clicking away keeps even an empty note. Shift+Enter adds a line. Escape cancels. Double-click or use Edit to change the text. Keep paper color, text color and font size in object properties. Save once per completed edit and preserve a concurrent edit as a separate note.
 
 - Keep text, formula, and diagram editing in the nonmodal composer. Commit on an explicit action. Escape dismisses the editor and preserves draft behavior where supported. Surface loading and invalid formula states next to the input.

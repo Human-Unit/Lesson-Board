@@ -37,8 +37,8 @@ appearance();
 document.body.dataset.autoHide=String(!!pref.autoHide);
 document.body.dataset.idleSeconds=String(pref.idleSeconds??5);
 // Add a small control extension to the same native socket. Existing transport keeps ownership of reconnects, ACKs and drawing messages.
-let actor=null;const others=new Map();let lastBring=0;
-function control(m){if(m?.kind==='joined')return;if(m?.kind==='presence'&&m.id!==actor&&typeof m.name==='string'){others.set(m.id,{name:m.name,last:Date.now()});return}if(m?.kind==='leave'){others.delete(m.from);return}if(m?.kind==='roster'){for(const id of others.keys())if(!m.peers?.includes(id))others.delete(id);return}if(m?.kind!=='navigate'||m.from===actor||m.target&&m.target!==actor||!pref.allowBring)return;if(!Number.isFinite(m.x)||!Number.isFinite(m.y)||Math.abs(m.x)>1e7||Math.abs(m.y)>1e7)return;if(m.frame){window.dispatchEvent(new CustomEvent('lesson-visit',{detail:m.frame}));return}
+let actor=null;let lastBring=0;
+function control(m){if(m?.kind!=='navigate'||m.from===actor||m.target&&m.target!==actor||!pref.allowBring)return;if(!Number.isFinite(m.x)||!Number.isFinite(m.y)||Math.abs(m.x)>1e7||Math.abs(m.y)>1e7)return;if(m.frame){window.dispatchEvent(new CustomEvent('lesson-visit',{detail:m.frame}));return}
 window.dispatchEvent(new CustomEvent('lesson-move-viewport',{detail:m}));
 message('Moved to '+(typeof m.name==='string'?m.name.slice(0,40):'participant')+'’s cursor');}
 // Share the parsed transport message instead of patching the browser socket.
@@ -71,11 +71,12 @@ if(!$('bringAll')){let b=document.createElement('button');b.id='bringAll';b.titl
 for(const e of document.querySelectorAll('.glass'))e.classList.add('glass-card','lesson-glass');
 }
 export const viewportSharing={
+  bring,
   get allowed(){return pref.allowBring},
   set allowed(value){pref.allowBring=value;save()}
 };
 function setting(root,label,type,value,fn,attrs={}){let l=document.createElement('label'),s=document.createElement('span'),i=document.createElement(type==='select'?'select':'input');s.textContent=label;l.append(s);if(type==='select'){for(const [v,t]of attrs.options){let o=document.createElement('option');o.value=v;o.textContent=t;i.append(o)}i.value=value}else{i.type=type;Object.assign(i,attrs);if(type==='checkbox')i.checked=value;else i.value=value}let event=type==='range'||type==='color'?'input':'change';i.addEventListener(event,()=>fn(type==='checkbox'?i.checked:type==='range'?+i.value:i.value));l.append(i);root.append(l);return i}
-function extendPanel(){if(panel.hidden||panel.querySelector('#lesson-appearance')||panel.querySelector('#lesson-follow'))return;const title=panel.querySelector('h3')?.textContent||'';if(title.includes('Board settings')){const sec=document.createElement('section');sec.id='lesson-appearance';const h=document.createElement('h3');h.textContent='Appearance';sec.append(h);
+function extendPanel(){if(panel.hidden||panel.querySelector('#lesson-appearance'))return;const title=panel.querySelector('h3')?.textContent||'';if(title.includes('Board settings')){const sec=document.createElement('section');sec.id='lesson-appearance';const h=document.createElement('h3');h.textContent='Appearance';sec.append(h);
 setting(sec,'Accent color','color',pref.accent,v=>{pref.accent=v;appearance()});
 setting(sec,'Background accent intensity','range',pref.tint,v=>{pref.tint=v;appearance()},{min:0,max:70});
 setting(sec,'Canvas pattern','select',pref.pattern,v=>{pref.pattern=v;appearance()},{options:[['grid','Square grid'],['dots','Dots'],['plain','Plain']]});
@@ -93,9 +94,7 @@ setting(sec,'Glass theme','select',pref.chrome,v=>{pref.chrome=v;appearance()},{
 setting(sec,'Performance mode (less blur)','checkbox',pref.performance,v=>{pref.performance=v;appearance()});
 const help=document.createElement('p');help.className='muted';help.textContent='P Pen · V Drag canvas · Q Select · E Eraser · T Text · M Math · S Shapes · L Line · A Arrow · I Image · N Sticky · B Bring everyone';sec.append(help);panel.insertBefore(sec,panel.children[2]||null);
 for(const l of panel.querySelectorAll('label'))if(!sec.contains(l)&&l.textContent.trim()==='Dark canvas')l.style.display='none';
-}else if(title.includes('Participants')){const sec=document.createElement('section');sec.id='lesson-follow';const h=document.createElement('h3');h.textContent='Viewport sharing';sec.append(h);let b=document.createElement('button');b.className='primary';b.textContent='Bring everyone to me (B)';b.onclick=()=>bring();sec.append(b);
-for(const[id,p]of others){if(Date.now()-p.last>20000)continue;let b=document.createElement('button');b.textContent='Bring '+p.name.slice(0,40);b.onclick=()=>bring(id);sec.append(b)}
-setting(sec,'Allow others to bring me','checkbox',viewportSharing.allowed,v=>{viewportSharing.allowed=v});let note=document.createElement('p');note.className='muted';note.textContent='Moves the receiving user’s viewport, not their drawings. Anyone can decline in this public room.';sec.append(note);panel.append(sec)}}
+}}
 new MutationObserver(extendPanel).observe(panel,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
 window.addEventListener('keydown',e=>{if(document.body.dataset.toolPalette||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.repeat||['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName)||e.target?.isContentEditable||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase();if(k==='v'||k==='q'||k==='b'){e.preventDefault();e.stopImmediatePropagation();if(k==='b')bring();else $('tools').querySelector('[data-tool="'+(k==='v'?'pan':'select')+'"]')?.click()}},true);
 try{await import('./connection-ui.js');decorate();extendPanel();gridScale()}catch(e){$('status').textContent='Board could not load';console.error(e)}

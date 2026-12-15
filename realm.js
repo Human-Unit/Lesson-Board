@@ -21,6 +21,7 @@ installStrokeSmoothing();
 const appearance=await import('./appearance.js');
 sharing.viewport=appearance.viewportSharing;
 sharing.board=(await import('./board.js')).collaboration;
+sharing.board.viewport=sharing.viewport;
 await import('./pen-controls.js');
 // Move the consolidated tokens to the end of the author stylesheet order.
 document.head.append(style);

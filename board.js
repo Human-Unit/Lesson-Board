@@ -1,3 +1,4 @@
+import {mountParticipants} from './participants.js';
 import {editNote,layoutNote} from './sticky.js';
 import {openGifPicker} from './gif-picker.js';
 import {objectName,selectionFor,objectsAt} from './object-selection.js';
@@ -28,7 +29,7 @@ const pageChanges=new Map();
 let selectedSet=new Set(),followId=null,recognition=ls('lesson-auto-shapes')==='1',objectNodes=new Map(),mini=null,miniFrame=0,laserTimer=null,laserId=null,localLaser=null,boardClipboard=[];
 const types=['pen','eraser','line','arrow','rect','square','ellipse','circle','triangle','right','rhombus','trapezoid','parallelogram','polygon','angle','axes','frame','image','text','latex','sticky'];const tools=[['select','↖','Select','V'],['pen','✎','Pen','P'],['eraser','◇','Eraser','E'],['text','T','Text','T'],['latex','√x','LaTeX','M'],['shapes','▱','Shapes','S'],['line','╱','Line','L'],['arrow','→','Arrow','A'],['image','▧','Image','I'],['sticky','▤','Sticky','N'],['pan','✥','Pan','H'],['extras','⋯','Math & teaching','']];
 function node(t,a={},v){let n=document.createElementNS(NS,t);for(const[k,x]of Object.entries(a))n.setAttribute(k,String(x));if(v!=null)n.textContent=v;return n}function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',4000)}
-let network={};
+let network={},participantsView=null;
 window.addEventListener('lesson-network',e=>{network=e.detail;status()});
 function status(){
   const {pending,initialSync,cloud,rejected}=network;
@@ -44,6 +45,7 @@ function status(){
     if(cloud==='saved')detail='Synced'
   }
   const label=link+' · '+detail;
+  participantsView?.updateStatus(network,label);
   if($('status').textContent!==label)$('status').textContent=label;
   $('status').title=label+' · '+storage
 }
@@ -55,7 +57,7 @@ let frameList=[],frameSource=null,activeFrame=null,returnView=null;
 function profile(){return{kind:'presence',id:actor,name,color,x:mouse.x,y:mouse.y,camera:{x:(innerWidth/2-ox)/scale,y:(innerHeight/2-oy)/scale,zoom:scale,frame:activeFrame}}}function receive(m){let changed=false;if(m.kind==='ops'&&Array.isArray(m.records))for(const r of m.records)changed=accept(r)||changed;if(m.kind==='op')changed=accept(m.record);if(changed){
   if(panelMode==='properties'&&selected&&!panel.contains(document.activeElement))renderPanel();
   draw()
-}if(m.kind==='presence'&&m.id===m.from&&m.id!==actor&&typeof m.name==='string'&&validColor(m.color)&&Number.isFinite(m.x)&&Number.isFinite(m.y)){let fresh=!remote.has(m.id);remote.set(m.id,{...m,name:m.name.slice(0,40),seen:Date.now()});
+}if(m.kind==='presence'&&m.id===m.from&&m.id!==actor&&typeof m.name==='string'&&validColor(m.color)&&Number.isFinite(m.x)&&Number.isFinite(m.y)){let fresh=remote.get(m.id)?.name!==m.name||remote.get(m.id)?.color!==m.color;remote.set(m.id,{...m,name:m.name.slice(0,40),seen:Date.now()});
 if(!drawFrame)paintCursors();
 if(fresh)present();if(followId===m.id&&m.camera&&Number.isFinite(m.camera.x)&&Number.isFinite(m.camera.y)&&Number.isFinite(m.camera.zoom)){const frame=records.get(m.camera.frame)?.shape;
 if(frame?.type==='frame'&&!frame.math){fit(frame,true);return}
@@ -64,7 +66,7 @@ const z=Math.max(.15,Math.min(5,m.camera.zoom));
 const next={scale:z,ox:innerWidth/2-m.camera.x*z,oy:innerHeight/2-m.camera.y*z};
 const target=camera.target();
 if(Math.abs(target.scale-z)>.001||Math.abs(target.ox-next.ox)>1||Math.abs(target.oy-next.oy)>1)camera.travel(next,140)}}if(m.kind==='preview'&&valid(m.shape)&&m.shape.points?.length<=1000&&!records.has(m.shape.id)){ghosts.set(m.shape.id,{shape:m.shape,seen:Date.now()});if(m.shape.laser){const id=m.shape.id,at=Date.now();setTimeout(()=>{if((ghosts.get(id)?.seen||Infinity)<=at){ghosts.delete(id);draw(false)}},1000)}draw(false)}if(m.kind==='leave'){remote.delete(m.from);if(followId===m.from){followId=null;updateFollowStatus()}present();draw(false)}}
-function present(){$('avatars').replaceChildren(...[{id:actor,name,color},...remote.values()].slice(0,6).map(p=>{let a=document.createElement('span');a.className='avatar';a.style.background=p.color;a.title=p.name;a.textContent=p.name.slice(0,2).toUpperCase();return a}));status();if(panelMode==='people'&&!$('panel').contains(document.activeElement))renderPanel()}setInterval(()=>{for(const[k,p]of remote)if(Date.now()-p.seen>11000){remote.delete(k);if(followId===k){followId=null;updateFollowStatus()}}for(const[k,p]of ghosts)if(Date.now()-p.seen>4000)ghosts.delete(k);present();draw(false)},2000);
+function present(){$('avatars').replaceChildren(...[{id:actor,name,color},...remote.values()].slice(0,6).map(p=>{let a=document.createElement('span');a.className='avatar';a.style.background=p.color;a.title=p.name;a.textContent=p.name.slice(0,2).toUpperCase();return a}));status();participantsView?.updateRoster(remote,followId)}setInterval(()=>{for(const[k,p]of remote)if(Date.now()-p.seen>11000){remote.delete(k);if(followId===k){followId=null;updateFollowStatus()}}for(const[k,p]of ghosts)if(Date.now()-p.seen>4000)ghosts.delete(k);present();draw(false)},2000);
 function batchOps(items){const changes=[];for(const {s,del=false}of items){const old=records.get(s.id);changes.push({id:s.id,before:stamp(old),prev:old&&!old.deleted?clone(old.shape):null,next:del?null:clone(s)});op(s,del,false)}if(changes.length){remember(undo,changes,records);redo=[];draw()}}
 function op(s,del=false,track=true){const old=records.get(s.id);const r={id:s.id,actor,clock:++clock,deleted:del,shape:del?null:clone(s)};
 if(accept(r)){
@@ -614,9 +616,27 @@ export const collaboration={
   reconnect:()=>net?.reconnect(),
   invite
 };
-function renderPanel(){syncMobileInspector();if(angleDraft){angleDraft=null;draw(false)}panel.hidden=!panelMode;panel.replaceChildren();if(!panelMode)return;button('× Close',()=>{if(mobileLayout()&&panelMode==='properties'){mobileInspectorOpen=false;syncMobileInspector();return}panelMode=null;renderPanel()});if(panelMode==='extras'){extraPanel();return}if(panelMode==='history'){historyPanel();return}if(panelMode==='shapes'){heading('Geometry');for(const[k,l]of[['rect','Rectangle'],['square','Square'],['ellipse','Ellipse'],['circle','Circle'],['triangle','Triangle'],['right','Right triangle'],['rhombus','Rhombus'],['trapezoid','Trapezoid'],['parallelogram','Parallelogram'],['polygon','Polygon'],['angle','Angle'],['axes','Coordinate axes'],['frame','Frame']]){let b=button(l,()=>{shapeTool=k;panelMode=null;renderPanel()});b.style.width='100%';b.style.textAlign='left';b.classList.toggle('active',shapeTool===k)}}if(panelMode==='people'){heading('Participants · '+(remote.size+1));field('Your name','text',name,renameGuest,{maxLength:40});for(const p of [{id:actor,name,color},...remote.values()]){let row=document.createElement('div'),a=document.createElement('span');row.className='row';row.style.margin='8px 0';a.className='avatar';a.style.background=p.color;a.textContent=p.name.slice(0,2);row.append(a,document.createTextNode(p.name+(p.id===actor?' (you)':'')));panel.append(row);if(p.id!==actor)button(followId===p.id?'Stop following '+p.name:'Follow '+p.name,()=>{followId=followId===p.id?null:p.id;
-if(followId){rememberView();panelMode=null;renderPanel();const f=records.get(p.camera?.frame)?.shape;if(f)fit(f,true)}
-updateFollowStatus();renderPanel();toast(followId?'Following '+p.name:'Stopped following')})}button('Copy invite',invite);button('Sync now',()=>{net?.sync();toast('Requested missing changes')});button('Reconnect',()=>{net?.reconnect();toast('Reconnecting signaling')});note(connection.relays+' signaling methods · '+connection.links+' peer links. '+(connection.rtcError?'A network may block direct WebRTC; try another network. ':'')+'No host required. History is saved in this browser.')}if(panelMode==='settings'){heading('Board settings');field('Grid','checkbox',grid,v=>{grid=v;$('gridBg').style.display=v?'':'none'});field('Snap to grid','checkbox',snap,v=>snap=v);field('Dark canvas','checkbox',document.body.classList.contains('dark'),v=>document.body.classList.toggle('dark',v));button('Export PNG',exportPNG);button('Download editable backup',()=>download(new Blob([JSON.stringify([...records.values()])],{type:'application/json'}),'lesson-board.json'));button('Import backup',()=>$('backup').click());button('Import legacy local drawings',importLegacy);button('New board',()=>{if(confirm('Create a new board? Current link and data remain available.'))location.href='?room='+uuid()});button('Clear board',()=>{if(confirm('Clear this shared board?'))batchOps(shapes().map(s=>({s,del:true})));selected=null;selectedSet.clear();draw()});note('Shared drawings are saved. Anyone with this link can edit.')}if(panelMode==='properties'){let s=current();if(!s){panelMode=null;renderPanel();return}heading(selectedObjects().length>1?'Selection':s.math?mathNames[s.math.kind]||'Math object':({frame:'Lesson frame',text:'Text',latex:'Formula',sticky:'Sticky note'}[s.type]||objectName(s)));selectionActions();if(selectedObjects().length>1)return;addGifSource(s);if(s.locked){note('This object is locked. Unlock it to edit.');return}if(s.math){mathProperties(s);return}if(s.type==='frame'){note('Select the frame border or title. Its contents stay independently editable.');field('Name','text',s.label||'',v=>change('label',v.slice(0,100)));field('Border color','color',s.color||'#303047',v=>change('color',v));field('Width','number',Math.round(s.w),v=>change('w',v),{min:1,max:5000});field('Height','number',Math.round(s.h),v=>change('h',v),{min:1,max:5000});button('Fit frame in view',()=>focusShape(s));button('Show everyone',()=>shareFrame(s));button('Delete frame only',remove);return}if(['text','latex','sticky'].includes(s.type)){button('Edit content',()=>openEditor(s.type,{x:s.x,y:s.y},s));
+function renderPanel(){
+  participantsView=null;
+  $('participants').setAttribute('aria-expanded',String(panelMode==='people'));
+  syncMobileInspector();if(angleDraft){angleDraft=null;draw(false)}panel.hidden=!panelMode;panel.replaceChildren();if(!panelMode)return;button('× Close',()=>{if(mobileLayout()&&panelMode==='properties'){mobileInspectorOpen=false;syncMobileInspector();return}panelMode=null;renderPanel()});if(panelMode==='extras'){extraPanel();return}if(panelMode==='history'){historyPanel();return}if(panelMode==='shapes'){heading('Geometry');for(const[k,l]of[['rect','Rectangle'],['square','Square'],['ellipse','Ellipse'],['circle','Circle'],['triangle','Triangle'],['right','Right triangle'],['rhombus','Rhombus'],['trapezoid','Trapezoid'],['parallelogram','Parallelogram'],['polygon','Polygon'],['angle','Angle'],['axes','Coordinate axes'],['frame','Frame']]){let b=button(l,()=>{shapeTool=k;panelMode=null;renderPanel()});b.style.width='100%';b.style.textAlign='left';b.classList.toggle('active',shapeTool===k)}}if(panelMode==='people'){
+  participantsView=mountParticipants(panel,{
+    board:collaboration,viewport:collaboration.viewport,close:panel.firstElementChild,toast,
+    follow(id){
+      const p=remote.get(id);if(!p)return;
+      followId=followId===id?null:id;
+      if(followId){
+        rememberView();panelMode=null;
+        const f=records.get(p.camera?.frame)?.shape;if(f)fit(f,true)
+      }
+      updateFollowStatus();renderPanel();toast(followId?'Following '+p.name:'Stopped following')
+    }
+  });
+  participantsView.updateRoster(remote,followId);
+  participantsView.updateStatus(network,$('status').textContent);
+  return
+}
+if(panelMode==='settings'){heading('Board settings');field('Grid','checkbox',grid,v=>{grid=v;$('gridBg').style.display=v?'':'none'});field('Snap to grid','checkbox',snap,v=>snap=v);field('Dark canvas','checkbox',document.body.classList.contains('dark'),v=>document.body.classList.toggle('dark',v));button('Export PNG',exportPNG);button('Download editable backup',()=>download(new Blob([JSON.stringify([...records.values()])],{type:'application/json'}),'lesson-board.json'));button('Import backup',()=>$('backup').click());button('Import legacy local drawings',importLegacy);button('New board',()=>{if(confirm('Create a new board? Current link and data remain available.'))location.href='?room='+uuid()});button('Clear board',()=>{if(confirm('Clear this shared board?'))batchOps(shapes().map(s=>({s,del:true})));selected=null;selectedSet.clear();draw()});note('Shared drawings are saved. Anyone with this link can edit.')}if(panelMode==='properties'){let s=current();if(!s){panelMode=null;renderPanel();return}heading(selectedObjects().length>1?'Selection':s.math?mathNames[s.math.kind]||'Math object':({frame:'Lesson frame',text:'Text',latex:'Formula',sticky:'Sticky note'}[s.type]||objectName(s)));selectionActions();if(selectedObjects().length>1)return;addGifSource(s);if(s.locked){note('This object is locked. Unlock it to edit.');return}if(s.math){mathProperties(s);return}if(s.type==='frame'){note('Select the frame border or title. Its contents stay independently editable.');field('Name','text',s.label||'',v=>change('label',v.slice(0,100)));field('Border color','color',s.color||'#303047',v=>change('color',v));field('Width','number',Math.round(s.w),v=>change('w',v),{min:1,max:5000});field('Height','number',Math.round(s.h),v=>change('h',v),{min:1,max:5000});button('Fit frame in view',()=>focusShape(s));button('Show everyone',()=>shareFrame(s));button('Delete frame only',remove);return}if(['text','latex','sticky'].includes(s.type)){button('Edit content',()=>openEditor(s.type,{x:s.x,y:s.y},s));
 if(s.type==='sticky'){
   field('Note color','color',s.fill||'#fff0a3',v=>styleNote('fill',v));
   field('Text color','color',s.color,v=>styleNote('color',v));
