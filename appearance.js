@@ -7,6 +7,17 @@ if(!validColor(pref.accent))pref.accent='#7955e8';pref.tint=Math.max(0,Math.min(
 const create=(tag,attrs={})=>{const e=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);return e};
 function message(t){let el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(message.timer);message.timer=setTimeout(()=>el.style.display='none',3500)}
 const defs=svg.querySelector('defs'),pattern=$('grid'),gridline=$('gridline');const gradient=create('radialGradient',{id:'accentWash',cx:'92%',cy:'7%',r:'100%'}),s0=create('stop',{offset:'0%'}),s1=create('stop',{offset:'65%'}),s2=create('stop',{offset:'100%'});gradient.append(s0,s1,s2);defs.append(gradient);const wash=create('rect',{id:'accentBackground',width:'100%',height:'100%',fill:'url(#accentWash)','pointer-events':'none'});$('paper').after(wash);
+// Low-contrast color at the paper edges, beneath the grid and all drawing.
+const edgeTints=[['peach','0%','0%','#ff9156'],['mint','55%','0%','#60dfc1']].map(([key,cx,cy,color])=>{
+  const id='wash-'+key;
+  const gradient=create('radialGradient',{id,cx,cy,r:'56%'});
+  gradient.append(create('stop',{offset:'0%','stop-color':color}),
+    create('stop',{offset:'100%','stop-color':color,'stop-opacity':0}));
+  defs.append(gradient);
+  const layer=create('rect',{width:'100%',height:'70%',fill:'url(#'+id+')','pointer-events':'none'});
+  wash.after(layer);
+  return layer
+});
 const minor=create('path',{fill:'none',id:'minorGrid'}),dotLayer=create('g',{id:'dotGrid'});pattern.append(minor,dotLayer);pattern.setAttribute('width',120);pattern.setAttribute('height',120);gridline.setAttribute('d','M120 0H0V120');minor.setAttribute('d','M24 0V120 M48 0V120 M72 0V120 M96 0V120 M0 24H120 M0 48H120 M0 72H120 M0 96H120');
 for(let y=0;y<120;y+=24)for(let x=0;x<120;x+=24)dotLayer.append(create('circle',{cx:x+12,cy:y+12,r:'1.25'}));
 function camera(){const m=$('world').transform.baseVal.consolidate()?.matrix;return {scale:m?.a||1,ox:m?.e||0,oy:m?.f||0}}
@@ -15,7 +26,11 @@ new MutationObserver(gridScale).observe(pattern,{attributes:true,attributeFilter
 window.addEventListener('lesson-toggle-paper',()=>{
   pref.canvas=pref.canvas==='dark'?'light':'dark';pref.chrome=pref.canvas;appearance()
 });
-function appearance(){const wasDark=document.body.classList.contains('dark'),dark=pref.canvas==='dark';document.documentElement.dataset.theme=pref.chrome;document.body.classList.toggle('dark',dark);document.body.classList.toggle('performance',!!pref.performance);document.documentElement.style.setProperty('--accent-custom',pref.accent);document.documentElement.style.setProperty('--purple',pref.accent);document.documentElement.style.setProperty('--paper',dark?'#171820':'#fafafd');const color=dark?'#8b8ca5':'#7b7c95';gridline.setAttribute('stroke',color);gridline.setAttribute('stroke-opacity',dark?'.27':'.22');minor.setAttribute('stroke',color);dotLayer.setAttribute('fill',color);dotLayer.setAttribute('opacity',dark?'.5':'.38');gridline.style.display=pref.pattern==='grid'?'':'none';minor.style.display=pref.pattern==='grid'?'':'none';dotLayer.style.display=pref.pattern==='dots'?'':'none';for(const [s,a]of [[s0,pref.tint/100],[s1,pref.tint/350],[s2,0]]){s.setAttribute('stop-color',pref.accent);s.setAttribute('stop-opacity',a)}gridScale();save();
+function appearance(){const wasDark=document.body.classList.contains('dark'),dark=pref.canvas==='dark';document.documentElement.dataset.theme=pref.chrome;document.body.classList.toggle('dark',dark);document.body.classList.toggle('performance',!!pref.performance);document.documentElement.style.setProperty('--accent-custom',pref.accent);document.documentElement.style.setProperty('--purple',pref.accent);document.documentElement.style.setProperty('--paper',dark?'#171820':'#fafafd');const color=dark?'#8b8ca5':'#7b7c95';gridline.setAttribute('stroke',color);gridline.setAttribute('stroke-opacity',dark?'.27':'.22');minor.setAttribute('stroke',color);dotLayer.setAttribute('fill',color);dotLayer.setAttribute('opacity',dark?'.5':'.38');gridline.style.display=pref.pattern==='grid'?'':'none';minor.style.display=pref.pattern==='grid'?'':'none';dotLayer.style.display=pref.pattern==='dots'?'':'none';for(const [s,a]of [[s0,pref.tint/100],[s1,pref.tint/350],[s2,0]]){s.setAttribute('stop-color',pref.accent);s.setAttribute('stop-opacity',a)}for(const layer of edgeTints){
+  layer.setAttribute('opacity',String(pref.tint/(dark?410:170)));
+  layer.style.display=pref.performance||!pref.tint?'none':''
+}
+gridScale();save();
 if(wasDark!==dark)window.dispatchEvent(new Event('lesson-paper'))
 }
 appearance();
@@ -49,7 +64,7 @@ function icon(el,n){if(el.dataset.iconAsset===n)return;el.dataset.iconAsset=n;el
 function setButtonIcon(id,n,label){let b=$(id);if(!b)return;b.title=label;b.setAttribute('aria-label',label);if(!b.querySelector('.asset-icon')){let s=document.createElement('span');s.className='asset-icon';icon(s,n);b.replaceChildren(s)}}
 function decorate(){const mapping={select:['mouse-pointer-2','Select / move object (Q)'],pen:['pencil','Pen (P)'],eraser:['eraser','Eraser (E)'],text:['type','Text (T)'],latex:['square-function','LaTeX (M)'],shapes:['shapes','Shapes (S)'],line:['minus','Line (L)'],arrow:['arrow-right','Arrow (A)'],image:['image','Image (I)'],sticky:['sticky-note','Sticky note (N)'],pan:['hand','Drag canvas (V / H / Space)'],extras:['ellipsis','Math & teaching']};for(const b of $('tools').querySelectorAll('[data-tool]')){const v=mapping[b.dataset.tool],g=b.querySelector('.glyph');if(!v||!g)continue;b.title=v[1];b.setAttribute('aria-label',v[1]);icon(g,v[0]);let l=b.querySelector('.toolname');if(l&&b.dataset.tool==='pan')l.textContent='Drag canvas';}
 const toggle=$('tools').querySelector('button.legacy-tool:not([data-tool])')||(!$('tools').classList.contains('grouped-tools')?$('tools').querySelector('button:not([data-tool])'):null);if(toggle&&!toggle.querySelector('.asset-icon')){let g=document.createElement('span');icon(g,'panel-left');toggle.replaceChildren(g);toggle.title='Expand or collapse tools'}
-for(const [id,n,l]of [['undo','undo-2','Undo (Ctrl+Z)'],['redo','redo-2','Redo (Ctrl+Shift+Z)'],['settings','settings-2','Settings'],['participants','users','Participants'],['full','maximize','Fullscreen']])setButtonIcon(id,n,l);
+for(const [id,n,l]of [['undo','undo-2','Undo (Ctrl+Z)'],['redo','redo-2','Redo (Ctrl+Shift+Z)'],['settings','gear','Settings'],['participants','users','Participants'],['full','maximize','Fullscreen']])setButtonIcon(id,n,l);
 if(!$('bringAll')){let b=document.createElement('button');b.id='bringAll';b.title='Bring everyone to your cursor (B)';b.setAttribute('aria-label',b.title);let s=document.createElement('span');icon(s,'locate-fixed');b.append(s);b.onclick=()=>bring();$('people').insertBefore(b,$('participants'))}
 for(const e of document.querySelectorAll('.glass'))e.classList.add('glass-card','lesson-glass');
 }

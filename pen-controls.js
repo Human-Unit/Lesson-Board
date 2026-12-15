@@ -8,7 +8,15 @@ const names={select:'Select',pen:'Pen',eraser:'Eraser',text:'Text',latex:'Math',
 const glyphs={select:'↖',pen:'✎',eraser:'◇',text:'T',latex:'√x',shapes:'▱',line:'╱',arrow:'→',image:'▧',sticky:'▤',pan:'✥',laser:'⊙',highlighter:'▰',objecteraser:'◇'};
 const make=(tag,cl)=>{const e=document.createElement(tag);if(cl)e.className=cl;return e};
 bar.classList.add('context-toolbar');
-const current=make('div','current-tool');current.setAttribute('role','status');const icon=make('span','current-glyph');current.append(icon);bar.prepend(current);
+const current=make('div','current-tool');current.setAttribute('role','status');const icon=make('span','current-glyph');current.append(icon);
+const meter=document.createElementNS('http://www.w3.org/2000/svg','svg');
+meter.setAttribute('viewBox','0 0 36 36');meter.setAttribute('aria-hidden','true');
+for(const name of ['track','level']){
+  const ring=document.createElementNS(meter.namespaceURI,'circle');
+  for(const [k,v] of Object.entries({cx:18,cy:18,r:16,pathLength:100,class:name}))ring.setAttribute(k,v);
+  meter.append(ring)
+}
+current.append(meter);bar.prepend(current);
 const colors=make('div','ink-palette');const swatches=[...bar.querySelectorAll('.swatch')];for(const b of swatches){b.setAttribute('aria-label','Ink color '+(b.dataset.color||''));colors.append(b)}const picker=make('label','custom-ink');picker.title='Custom ink color';picker.setAttribute('aria-label','Custom ink color');picker.append(color);colors.append(picker);current.after(colors);
 const controls=make('div','stroke-controls'),sample=make('div','stroke-sample');sample.setAttribute('aria-hidden','true');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 64 32');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d','M4 21 Q15 4 30 16 T60 12');path.setAttribute('fill','none');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);sample.append(svg);controls.append(sample);
 const slider=make('div','stroke-slider');slider.append(width);controls.append(slider);width.setAttribute('aria-label','Pen thickness in pixels');
@@ -44,7 +52,7 @@ function refresh(){
     b.style.backgroundColor=ink;
     b.setAttribute('aria-label','Ink color '+ink);
   }
-  const n=Number(width.value)||3,min=Number(width.min)||1,max=Number(width.max)||16;bar.style.setProperty('--stroke-progress',((n-min)/(max-min)*100)+'%');bar.style.setProperty('--ink-current',color.value);path.setAttribute('stroke',color.value);path.setAttribute('stroke-width',String(bar.dataset.tool==='eraser'?Math.min(14,n*2):n));value.textContent=n+' px';slider.dataset.size=value.textContent;for(const b of sizes.children)b.classList.toggle('selected',Number(b.dataset.size)===n);for(const b of swatches){const selected=displayInk(b.dataset.color)===color.value.toLowerCase();b.classList.toggle('ink-selected',selected);b.setAttribute('aria-pressed',String(selected))}picker.classList.toggle('ink-selected',!swatches.some(b=>b.classList.contains('ink-selected')));}
+  const n=Number(width.value)||3,min=Number(width.min)||1,max=Number(width.max)||16;current.style.setProperty('--width-remaining',String(100-100*n/max));bar.style.setProperty('--stroke-progress',((n-min)/(max-min)*100)+'%');bar.style.setProperty('--ink-current',color.value);path.setAttribute('stroke',color.value);path.setAttribute('stroke-width',String(bar.dataset.tool==='eraser'?Math.min(14,n*2):n));value.textContent=n+' px';slider.dataset.size=value.textContent;for(const b of sizes.children)b.classList.toggle('selected',Number(b.dataset.size)===n);for(const b of swatches){const selected=displayInk(b.dataset.color)===color.value.toLowerCase();b.classList.toggle('ink-selected',selected);b.setAttribute('aria-pressed',String(selected))}picker.classList.toggle('ink-selected',!swatches.some(b=>b.classList.contains('ink-selected')));}
 window.addEventListener('lesson-paper',()=>{refresh();listPens()});
 width.addEventListener('input',refresh);color.addEventListener('input',refresh);color.addEventListener('change',refresh);for(const b of swatches)b.addEventListener('click',()=>queueMicrotask(refresh));new MutationObserver(tool).observe(tools,{subtree:true,attributes:true,attributeFilter:['class','data-extra-tool']});tool();refresh();
 const opacityKey='lesson-glass-opacity-v12';let opacity=84;try{let v=localStorage.getItem(opacityKey);if(v!==null)opacity=Math.max(30,Math.min(90,Number(v)||84))}catch{}function setOpacity(n){opacity=n;document.documentElement.style.setProperty('--glass-opacity',String(n/100));try{localStorage.setItem(opacityKey,String(n))}catch{}}setOpacity(opacity);

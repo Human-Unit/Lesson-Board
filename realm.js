@@ -29,4 +29,5 @@ const mobileStyle=document.querySelector('link[href="/mobile.css"]');if(mobileSt
 stylesheet('classroom');
 stylesheet('interface-motion');
 stylesheet('lesson-pages');
+stylesheet('edge');
 installPhoneControls();

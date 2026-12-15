@@ -1,0 +1,77 @@
+/* The dock is a fixed silhouette. The buttons inside scroll independently. */
+.edge-dock{display:contents;--dock:#0b0b10;--ink-ring:#ff7443;--math-ring:#28e5ae;--lesson-ring:#f6e74d;--ring:#bbabff}
+.edge-mounted{
+  position:fixed;display:flex;flex-direction:column;align-items:center;left:0;top:calc(50dvh + 4px);
+  transform:translateY(-50%);z-index:5;width:64px;gap:10px;
+}
+.edge-mounted::before,.edge-mounted::after{
+  content:"";position:absolute;left:0;width:24px;height:24px;pointer-events:none;
+  background:radial-gradient(circle at 100% 0,transparent 23px,var(--dock) 24px)
+}
+.edge-mounted::before{bottom:100%}
+.edge-mounted::after{bottom:32px;transform:scaleY(-1)}
+.edge-mounted #tools.rail.grouped-tools{
+  position:relative;inset:auto;flex:none;width:64px!important;max-height:calc(100dvh - 218px);
+  border:0;border-radius:0 28px 28px 0;padding:10px 6px!important;gap:3px!important;
+  background:var(--dock);color:#fafafd;box-shadow:6px 8px 22px #08061820;
+  backdrop-filter:none;--ui-hover:#24242c;--ui-border:#32323b;--ui-focus:#c1b6ff;--ui-muted:#c4c3cf
+}
+.edge-mounted #tools.rail .tool-category{grid-template-columns:36px 16px;border-radius:20px}
+.edge-mounted #tools.rail button:is(.category-main,.category-more,.rail-pin,.palette-search-button,.rail-fold){
+  height:41px;min-height:41px;position:relative;border-radius:21px;color:inherit
+}
+.edge-mounted #tools.rail .category-main .palette-icon{transform:translateX(6px)}
+.edge-mounted #tools.rail .palette-search-button .palette-icon{width:20px;height:20px}
+.edge-mounted #tools.rail .category-more::after{height:5px;width:5px;transform:translate(2px,10px)}
+.edge-mounted #tools.rail .tool-category:has(.active),
+.edge-mounted #tools.rail .tool-category:has([aria-expanded=true]):not(:has(.active)),
+.edge-mounted #tools.rail .palette-search-button[aria-expanded=true],
+.edge-mounted #tools.rail .rail-pin.active{background:transparent;box-shadow:none}
+.edge-mounted #tools.rail .tool-category:has([aria-expanded=true]) .category-more{color:var(--ring)}
+.edge-mounted #tools.rail .tool-category:has([aria-expanded=true]) .category-more::after{opacity:1;transform:translate(2px,10px) rotate(-45deg)}
+.edge-dock [data-family=ink]{--ring:var(--ink-ring)}
+.edge-dock [data-family=math],.edge-dock [data-instrument]{--ring:var(--math-ring)}
+.edge-dock [data-family=lesson],.edge-dock [data-phone-category]{--ring:var(--lesson-ring)}
+.edge-dock #tools .category-main,.edge-dock #tools .rail-pin,.edge-dock #tools .palette-search-button{position:relative}
+.edge-dock #tools :is(.category-main,.rail-pin,.palette-search-button)::after{
+  content:"";position:absolute;left:50%;top:50%;translate:-50% -50%;width:34px;height:34px;
+  box-sizing:content-box;border:2px solid transparent;border-radius:50%;pointer-events:none
+}
+.edge-mounted #tools.rail .category-main::after{left:calc(50% + 6px)}
+.edge-dock #tools :is(.category-main.active,.rail-pin.active,.palette-search-button[aria-expanded=true])::after{border-color:var(--ring)}
+.edge-dock #tools .tool-category:has([aria-expanded=true]) .category-main:not(.active)::after{border-color:#56565f}
+.edge-mounted #settings{
+  flex:none;display:grid;place-items:center;width:46px;height:46px;min-height:46px;border-radius:50%;
+  padding:0;background:var(--dock);color:white;box-shadow:0 4px 10px #10072424;z-index:1
+}
+.edge-mounted #settings .asset-icon{height:23px;width:23px}
+.edge-mounted #settings:focus-visible{outline:3px solid #8a69ed;outline-offset:2px}
+.edge-mounted #settings:is(:focus-visible,:hover){background:#282731}
+@media(hover:hover){
+ .edge-dock #tools .category-main:not(.active):hover::after,.edge-dock #tools .rail-pin:not(.active):hover::after{border-color:#52525e}
+}
+.edge-dock #tools.grouped-tools:not(.rail){
+  background:var(--dock);color:#fafafd;border:0;border-radius:28px;--ui-border:#33333d;--ui-ink:#fafafd;
+  --ui-muted:#c4c3cf;--ui-hover:#24242c;--ui-focus:#c1b6ff
+}
+.edge-dock #tools.grouped-tools:not(.rail) button:is(.category-main,.rail-pin).active{background:transparent;box-shadow:none;color:white}
+.edge-dock #tools.grouped-tools:not(.rail) .phone-strip-button.active{background:#24242c;color:var(--ring);box-shadow:none}
+.glass.lesson-glass.context-toolbar{border-radius:25px}
+.current-tool{position:relative}
+.current-tool svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
+.current-tool circle{fill:none;stroke-width:2.4;stroke:var(--ui-border)}
+.current-tool .level{stroke:#ff7443;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:var(--width-remaining,100)}
+:root[data-theme=light] .current-tool .level{stroke:#c44715}
+.context-toolbar:has(.stroke-controls[hidden]) .current-tool svg{display:none}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.performance) .edge-mounted{animation:dock-enter 260ms cubic-bezier(.2,.8,.2,1)}
+ body:not(.performance) .edge-mounted #settings{animation:gear-enter 260ms 85ms cubic-bezier(.2,.85,.32,1.14) backwards}
+ body:not(.performance) .edge-mounted #settings .asset-icon{transition:rotate 210ms ease-out}
+ body:not(.performance) .edge-mounted #settings:is(:focus-visible,:hover) .asset-icon{rotate:35deg}
+ body:not(.performance) .edge-dock #tools :is(.category-main.active,.rail-pin.active)::after{animation:ring-in 190ms ease-out}
+ body:not(.performance) .current-tool .level{transition:stroke-dashoffset 145ms ease-out}
+ body:not(.performance) .edge-dock #tools .category-more::after{transition:transform 150ms ease-out}
+ @keyframes dock-enter{from{translate:-100% 0;opacity:0}}
+ @keyframes gear-enter{from{scale:.2;translate:0 -19px;opacity:0}}
+ @keyframes ring-in{from{scale:.72;opacity:.2}70%{scale:1.07}to{scale:1;opacity:1}}
+}

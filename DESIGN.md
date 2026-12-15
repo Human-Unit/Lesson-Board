@@ -1,6 +1,6 @@
 # Lesson Board design guide
 
-Keep the infinite canvas open and legible. Controls should be easy to find while teaching, then recede while someone writes. The visual language uses lightly frosted toolbars, compact controls, and solid surfaces for settings and object properties.
+Keep the infinite canvas open and legible. Controls should be easy to find while teaching, then recede while someone writes. The high-contrast tool dock anchors the edge of the page. Context controls use lightly frosted surfaces. Settings and object properties use solid surfaces.
 
 ## Visual tokens
 
@@ -20,9 +20,17 @@ Use the shared CSS variables in [precision.css](precision.css) and the appearanc
 - Use the purple parabola for the app icon. Keep the icon consistent across the desktop header, browser tab, and home-screen installation.
 - Use short transitions for interface feedback and respect reduced-motion preferences. Keep direct canvas input responsive while panels animate.
 
+## Edge dock and motion
+
+- Attach the desktop rail to the left edge. Pair rounded outer corners with inward curves where the rail meets the paper. Keep the settings button in its own circle below the scrolling tools. On phones, use the same dark surface in the bottom dock and keep settings in the phone menu.
+- Use near-black `#0B0B10` behind white symbols in both themes. Drawing and erasing use orange `#FF7443`, geometry and mathematics use mint `#28E5AE`, content and lesson tools use yellow `#F6E74D`, and navigation uses lavender `#BBABFF`. Use a complete ring for selection. Reserve partial arcs for measured values, such as stroke width divided by the maximum width. Keep the exact pixel value alongside the slider.
+- Keep color washes behind the grid and away from the main writing area. Tie intensity to the background tint control. Avoid animated textures or continuous movement behind handwriting.
+- Slide the dock in over 260 ms and reveal the gear 85 ms later. Let a selection ring expand and settle in 190 ms. Rotate the gear 35 degrees on hover or keyboard focus. Ease the thickness indicator over 145 ms while applying actual ink changes immediately.
+- Animate on state changes only. Do not replay the entrance on every tool change. Respect reduced motion and performance mode. Keep menu hit areas, ink input, and camera coordinates independent of visual motion.
+
 ## Desktop and phone layouts
 
-- **Desktop.** The left tool rail groups tools by task. The main button reopens the last tool in its category. The adjacent control opens the flyout. Right-click or long-press a tool to open its group. Global search supports names, aliases, and keyboard navigation. Show the search field in groups with seven or more entries. Keep the active tool purple and distinguish an open category with a subtle outline.
+- **Desktop.** The left tool rail groups tools by task. The main button reopens the last tool in its category. The adjacent control opens the flyout. Right-click or long-press a tool to open its group. Global search supports names, aliases, and keyboard navigation. Show the search field in groups with seven or more entries. Use a colored ring for the active tool and a neutral outline for an open group.
 - **Pinned tools.** Pin actions from the flyout. Keep pin controls visible on touchscreens and reveal them on hover or keyboard focus with a mouse. Reorder pinned tools by dragging or using Alt with arrow keys. Preserve saved favorites between sessions.
 - **Tablet.** Offer a collapse button on the vertical rail up to 1100px wide. Keep the horizontal phone dock scrollable.
 - **Phone.** The whole bottom tool dock scrolls horizontally. Keep key drawing tools easy to reach and apply safe-area padding. Give the keyboard room when opening an editor. Keep dock scrolling separate from canvas gestures.

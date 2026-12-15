@@ -17,6 +17,11 @@ function saveQuick(){try{localStorage.setItem(preference,JSON.stringify({favorit
 let group=null,anchor=null,rows=[],index=0,toolState=null;
 const groupButtons=new Map(),legacy=[...nav.children];for(const el of legacy){el.hidden=true;el.classList.add('legacy-tool')}
 nav.classList.remove('expanded');nav.classList.add('grouped-tools');nav.setAttribute('aria-label','Board tools');
+// Keep the scroll area separate from the fixed curved ends of the dock.
+const dock=make('div','edge-dock'),settings=document.getElementById('settings');
+const home=document.createComment('settings home');
+settings.before(home);
+nav.before(dock);dock.append(nav);
 const searchButton=make('button','palette-search-button');searchButton.type='button';searchButton.title='Search all tools (Ctrl+K)';searchButton.setAttribute('aria-label',searchButton.title);searchButton.setAttribute('aria-expanded','false');searchButton.append(glyph('search'));nav.append(searchButton);
 const pins=make('div','rail-pins');
 pins.setAttribute('role','group');pins.setAttribute('aria-label','Pinned tools');
@@ -135,6 +140,9 @@ function syncButtons() {
     button.dataset.key=tool?.key||'';
     button.classList.toggle('active',active);
     button.setAttribute('aria-pressed',String(active));
+    button.parentElement.dataset.family=['draw','erase'].includes(g.id)?'ink':
+      ['geometry','math','instruments'].includes(g.id)?'math':
+      ['content','teaching','board'].includes(g.id)?'lesson':'move';
     const label=fixed?g.items[0].label:g.label+(rememberedTool?' · '+rememberedTool.label:' · Open tools');
     button.setAttribute('aria-label',label);
     chevron.setAttribute('aria-expanded',String(!fly.hidden&&group===g.id));
@@ -251,6 +259,9 @@ nav.append(instrumentStrip,fold);
 document.addEventListener('pointerdown',e=>{if(!fly.hidden&&!fly.contains(e.target)&&!nav.contains(e.target))dismiss()},true);
 function positionSearch(compact){
   nav.classList.toggle('rail',!compact);
+  dock.classList.toggle('edge-mounted',!compact);
+  if(compact)home.after(settings);
+  else dock.append(settings);
   if(compact)collapse(false);
   if(compact)nav.append(searchButton);
   else nav.prepend(searchButton);
