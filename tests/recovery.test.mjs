@@ -53,13 +53,14 @@ test('a deleted stroke stays deleted after restart and a stale client reconnects
   const b=room(backend);await b.store.open();
   assert.deepEqual(b.rows.get('one'),original);
   b.merge([{...original,clock:2,deleted:true,shape:null}]);
-  b.store.dirty(true);await b.store.flush();
+  b.store.dirty();await b.store.flush();
   const c=room(backend);await c.store.open();
   c.merge([original]);
   assert.equal(c.rows.get('one').deleted,true)
 });
 
-test('concurrent writers merge after a conditional write fails',async()=>{
+test('concurrent writers merge after a conditional write fails',async t=>{
+  t.mock.timers.enable({apis:['Date']});
   const backend=memory();
   const a=room(backend),b=room(backend);
   await a.store.open();await b.store.open();
@@ -68,9 +69,10 @@ test('concurrent writers merge after a conditional write fails',async()=>{
   await a.store.flush();
   await assert.rejects(b.store.flush(),/Stale version/);
   assert.equal(b.store.state,'error');
+  t.mock.timers.tick(5001);
   await b.store.flush();
   assert.equal(b.store.state,'saved');
-  await a.store.flush(true);
+  await a.store.refresh();
   assert.deepEqual([...a.rows.keys()].sort(),['x','y'])
 });
 

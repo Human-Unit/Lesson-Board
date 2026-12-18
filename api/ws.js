@@ -75,7 +75,7 @@ const store=sharedStore({
     if(changed.length)for(const [ws,c] of clients)if(c.id)batch(ws,changed)
   }
 });
-setInterval(()=>{if(clients.size)store.flush(true).catch(()=>{})},15000).unref();
+setInterval(()=>{if(clients.size)store.refresh().catch(()=>{})},15000).unref();
 // Validate a whole history action before changing any record.
 function historyAction(ws,c,m){
   const reply=status=>send(ws,{kind:'history-result',id:m.id,status});
@@ -92,7 +92,7 @@ function historyAction(ws,c,m){
   }
   if(bytes>MAX_STATE)return reply('large');
   totalBytes=bytes;for(const [id,item] of next)records.set(id,item);
-  store.dirty(true);
+  if(next.size)store.dirty();
   broadcast({kind:'ops',from:c.id,records:m.records},ws);
   reply('ok')
 }
@@ -116,7 +116,7 @@ c.id=m.from;send(ws,{kind:'joined',instance,storage:store.state,region:process.e
   : asPresence(m.pointer,c.id);
 if(pointer)c.presence=pointer;
 broadcast({kind:'preview',from:c.id,shape:m.shape,pointer},ws)}else if(m.kind==='ops'&&Array.isArray(m.records)&&m.records.length<=100){const changed=m.records.filter(accept);
-if(changed.length){store.dirty(changed.some(r=>r.deleted));broadcast({kind:'ops',from:c.id,records:changed},ws)}
+if(changed.length){store.dirty();broadcast({kind:'ops',from:c.id,records:changed},ws)}
 const rejected=m.records.filter(r=>r&&validId(r.id)&&newer(r,records.get(r.id)?.record)).map(r=>[r.id,r.clock,r.actor]);
 const corrections=m.records.map(r=>r&&records.get(r.id)?.record).filter((r,i)=>r&&newer(r,m.records[i]));
 if(corrections.length)batch(ws,corrections);

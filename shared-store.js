@@ -34,64 +34,84 @@ export function storageBackend(env=process.env){
   }
 }
 
+// The public board normally checkpoints once a minute. Reject accidental rapid writes.
+export function checkpointDelayMs(seconds){
+  const n=Number(seconds);
+  return Number.isInteger(n)&&n>=30&&n<=60?n*1000:60_000
+}
+
 // Writers serialize locally. A stale ETag forces a fresh read and version merge
 // before retrying, including deletions. Never replace a snapshot we cannot read.
-export function sharedStore({backend,snapshot,merge,notify,delay=1200}){
-  let state=backend?'opening':'memory',ready=false,etag,revision=0,saved=0;
-  let active=null,timer=null,lastWrite=0,urgent=false;
+export function sharedStore({backend,snapshot,merge,notify,delay=checkpointDelayMs(process.env.LESSON_CHECKPOINT_SECONDS)}){
+  let state=backend?'opening':'memory',ready=false,seenSnapshot=false,etag;
+  let revision=0,saved=0,deadline=0,active=null,timer=null;
+  let failures=0,retryAt=0,lastError;
   function status(next){if(next!==state){state=next;notify(next)}}
-  function schedule(ms){
-    if(!timer)timer=setTimeout(()=>{timer=null;flush().catch(()=>{})},ms);
+  function schedule(){
+    if(!backend||active||timer||revision===saved)return;
+    const at=Math.max(deadline,retryAt);
+    timer=setTimeout(()=>{
+      timer=null;
+      flush().catch(()=>{});
+    },Math.max(0,at-Date.now()));
     timer.unref?.()
   }
   async function read(){
     const remote=await backend.read(etag);
     if(remote?.unchanged)return;
     if(!remote){
-      if(etag)throw Error('Snapshot missing');
-      return false
+      if(seenSnapshot)throw Error('Snapshot missing');
+      return // Opening an unused room is read-only.
     }
     const data=JSON.parse(await decode(remote.bytes,{maxOutputLength:36*1024*1024}));
     if(data.version!==1||!Array.isArray(data.records))throw Error('Invalid snapshot');
     merge(data.records);
     etag=remote.etag;
-    return true
+    seenSnapshot=true
   }
-  async function work(refresh){
-    if(!ready||refresh||state==='error'){
-      if(await read()===false&&revision===saved)revision++;
-      ready=true
-    }
-    if(revision!==saved){
-      const target=revision;urgent=false;
-      const bytes=await encode(JSON.stringify({version:1,records:snapshot()}),{level:2});
-      etag=await backend.write(bytes,etag);
-      saved=target;lastWrite=Date.now()
-    }
-    status(revision===saved?'saved':'saving');
-    if(revision!==saved)schedule(urgent?0:delay)
-  }
-  function flush(refresh=false){
-    if(!backend)return Promise.resolve();
+  function run(refresh,write){
     if(active)return active;
+    if(Date.now()<retryAt)return Promise.reject(lastError);
     clearTimeout(timer);timer=null;
-    active=work(refresh).catch(err=>{
-      status('error');
-      if(revision!==saved)schedule(3000);
-      throw err
-    }).finally(()=>{active=null});
+    active=(async()=>{
+      if(!ready||refresh||failures){await read();ready=true}
+      if(write&&revision!==saved){
+        const target=revision;
+        deadline=0; // Edits during the write start a separate batch.
+        const bytes=await encode(JSON.stringify({version:1,records:snapshot()}),{level:2});
+        etag=await backend.write(bytes,etag);
+        saved=target;seenSnapshot=true
+      }
+      // A successful refresh alone must not reset a failed write's backoff.
+      if(write||revision===saved){failures=0;retryAt=0;lastError=undefined}
+      status(revision===saved?'saved':failures?'error':'saving')
+    })().catch(err=>{
+      lastError=err;
+      retryAt=Date.now()+Math.min(900_000,5000*2**Math.min(failures++,8));
+      status('error');throw err
+    }).finally(()=>{active=null;schedule()});
     return active
+  }
+  async function flush(){
+    if(!backend)return;
+    // A final disconnect can arrive while a refresh/older snapshot is in flight.
+    // Wait for that operation, then persist at least the revision we were asked for.
+    const through=revision;
+    while(saved<through){
+      if(active)await active;
+      else await run(false,true)
+    }
   }
   return {
     get state(){return state},
-    open:()=>ready?Promise.resolve():flush(true),
-    dirty(priority=false){
+    open:()=>!backend||ready?Promise.resolve():run(true,false),
+    refresh:()=>!backend?Promise.resolve():run(true,false),
+    dirty(){
       if(!backend)return;
       revision++;
-      if(state==='error'){schedule(3000);return}
-      status('saving');
-      if(priority){urgent=true;clearTimeout(timer);timer=null}
-      if(!active)schedule(urgent?0:Math.max(0,lastWrite+delay-Date.now()))
+      if(!deadline)deadline=Date.now()+delay;
+      if(!failures)status('saving');
+      schedule()
     },
     flush
   }
