@@ -17,7 +17,7 @@ Lesson Board is a lightweight, real-time whiteboard for teaching mathematics dur
 
 ## Scope and data
 
-- The public deployment is a single shared board. Anyone with the link can edit it. Object locks help prevent accidental edits. Private classrooms and role-based permissions are potential future work.
+- The original public classroom is preserved. Users can create separate link-shared boards and manage up to ten from the browser that creates them. Anyone with the link can edit. Object locks help prevent accidental edits. Authenticated ownership and role-based permissions are potential future work.
 - Shared board records sync over WebSockets and persist through the configured server storage. Browser-local copies help recover work. Personal preferences and local lesson snapshots stay on the device.
 - GIF files can be up to 3 MB and 2048 pixels per side. The board keeps the original animation. GIF search uses Wikimedia Commons and includes source credits when adding a result. PNG exports are still images.
 - The first formula render loads MathJax on demand and requires connectivity if the library is unavailable locally.

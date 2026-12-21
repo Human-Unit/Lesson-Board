@@ -1,6 +1,6 @@
 # Lesson Board
 
-Real-time mathematical whiteboard. [Live application](https://lesson-board-diamond-dogs2.vercel.app).
+Real-time mathematical whiteboard with a preserved original classroom and isolated new boards. [Live application](https://lesson-board-diamond-dogs2.vercel.app).
 
 ## Local development
 
@@ -9,7 +9,7 @@ npm install
 npm start
 ```
 
-Open http://localhost:3000. Run `npm test` for existing logic tests. Frontend source was recovered from the v17 production deployment. The WebSocket server is a reconstructed compatible implementation based on earlier source; v23 includes local two-session and WebSocket regression checks. The public board stores shared records in a private Vercel Blob store and local records in the browser. MathJax requires connectivity. Icons are bundled locally. See PRODUCT.md and DESIGN.md.
+Open http://localhost:3000. Run `npm test` for existing logic tests. Frontend source was recovered from the v17 production deployment. The WebSocket server is a reconstructed compatible implementation based on earlier source; v23 includes local two-session and WebSocket regression checks. Shared rooms store records in a private Vercel Blob store and local records in the browser. MathJax requires connectivity. Icons are bundled locally. See PRODUCT.md and DESIGN.md.
 
 ## v18 teaching toolkit
 
@@ -64,3 +64,18 @@ The board is a single shared room. Anyone with the link can read and change it. 
 ### Code map
 
 The app starts in realm.js. It initializes input and style modules, then loads appearance.js, connection-ui.js, board.js and pen-controls.js. Board interactions live in board.js, viewport math in scene.js, and pointer handling in touch-controls.js. Local recovery and imports live in local-store.js and backup.js. WebSocket transport is in sync.js, server messages in api/ws.js and shared storage in shared-store.js.
+
+## v33 · Multiple boards and traffic budget
+
+Open My boards from the header (or phone menu). Create, share, rename, duplicate the current board, archive, restore or delete a board. The original classroom at the root URL and its existing Blob and IndexedDB keys are unchanged. New board links use a separate `?board=UUID` parameter. Each has independent WebSocket participants, object versions, local recovery and lesson history. Anyone holding a link can edit. Only the browser holding the randomly generated owner key can manage its boards; clearing site data loses that key. Archive hides a board from the main list without revoking its link. Delete revokes the link and replaces saved data with a small tombstone to prevent stale writes. Existing local recovery copies may remain.
+
+The directory uses conditional writes so concurrent creation cannot exceed the allocation. New rooms are limited to 10 per browser owner, 100 non-deleted across the deployment, 20 creations per rolling 24 hours, 1,000 lifetime allocations (including retired IDs), 8 MiB of serialized records per board and 20,000 records. The original room retains its 32 MiB limit. These are application guardrails, not a guarantee of the account's monthly spend. Billing allowances are shared with other Vercel usage. Guests do not need accounts. Preview uses separate Blob paths. No new paid service or Vercel store is required.
+
+Traffic behavior:
+- Rooms open on demand and are unloaded after one idle minute once all writes are finished. Read-only/empty rooms do not create snapshots. The server limits loaded rooms to 12 and each new room to 24 simultaneous sockets, with 100 sockets total per instance.
+- Live same-instance drawing is still immediate. Checkpoints coalesce over 60 seconds, with early flush on last disconnect. Active rooms conditionally refresh every 15 seconds; after 30 seconds without changes they use a 60-second interval. Idle rooms without sockets do not poll. Manual Sync can refresh after 15 seconds. Cross-instance changes still depend on checkpoints and refresh, potentially around 120 seconds in quiet rooms; true cross-instance live delivery needs a shared realtime relay.
+- Room-aware clients skip server-bound cursor and preview motion when no remote peers are connected. Presence goes out every five seconds and ping every 10 seconds with peers or 20 seconds alone. Reconnect continues after Vercel closes a function connection. Hidden tabs disconnect after one minute without pending changes and reconnect on visibility. Storage failures back off for two to five minutes on the client; the directory also backs off failed reads.
+- For at least 100 cached versions, reconnect first sends a SHA-256 digest. An exact match skips the version list and matching ACKs; otherwise request the usual delta manifest. Full records still travel when required. New room checkpoints pack repeated large data-URL media once, restore exact original records, and stay in a single Blob object.
+- The 100 × 8 MiB worst-case raw allocation is 800 MiB, plus the legacy room and metadata, before gzip; actual monthly transfer and read/write quotas depend on use. A 60-second checkpoint can still consume 60 writes per busy hour. Avoid many concurrent long sessions on a small quota.
+
+Run `npm test` for room isolation, ownership, persistence, digest matches and fallback, deletion, traffic estimates, and the existing editing tests. The included traffic test compares compressed synthetic payloads and schedules; it is not a production bill measurement.

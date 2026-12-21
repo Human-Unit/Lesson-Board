@@ -60,6 +60,7 @@ export function installPhoneControls(){
     const b=button(menu,id,label,icon,()=>{close();fn()});
     b.append(document.createTextNode(label));return b
   }
+  option('phoneBoards','My boards','layers',()=>window.dispatchEvent(new Event('lesson-board-library')));
   option('phoneShare','Copy board link','arrow-up-right',()=>$('invite').click());
   option('phoneBring','Bring everyone here','locate-fixed',()=>$('bringAll').click());
   const theme=option('phoneTheme','Dark mode','eye',()=>window.dispatchEvent(new Event('lesson-toggle-paper')));

@@ -47,6 +47,8 @@ Use the shared CSS variables in [precision.css](precision.css) and the appearanc
 
 ## Editing and collaboration
 
+- My boards opens from the desktop brand or phone menu. Keep board creation in one row, show the current board, and place secondary rename, archive and deletion actions beside each owned board. Keep the original classroom reachable, use clear share permissions, and confirm deletion before removing shared storage.
+
 - In Participants, edit your name in place and preserve drafts when guests join or leave. Prioritize copying the link when alone and bringing everyone together when guests are present. Keep individual actions beside each guest and put connection maintenance under the live status.
 - Place a sticky note directly at the chosen board point with N or the canvas menu. Focus the note immediately. Enter or clicking away keeps even an empty note. Shift+Enter adds a line. Escape cancels. Double-click or use Edit to change the text. Keep paper color, text color and font size in object properties. Save once per completed edit and preserve a concurrent edit as a separate note.
 
