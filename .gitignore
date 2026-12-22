@@ -5,3 +5,4 @@ owner.key
 teacher.key
 state.gz*
 .railway/
+dist/

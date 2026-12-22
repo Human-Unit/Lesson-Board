@@ -1,0 +1,23 @@
+export const shapeTypes = Object.freeze([
+  'pen',
+  'eraser',
+  'line',
+  'arrow',
+  'rect',
+  'square',
+  'ellipse',
+  'circle',
+  'triangle',
+  'right',
+  'rhombus',
+  'trapezoid',
+  'parallelogram',
+  'polygon',
+  'angle',
+  'axes',
+  'frame',
+  'image',
+  'text',
+  'latex',
+  'sticky'
+]);

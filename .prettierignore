@@ -1,0 +1,6 @@
+dist/
+.vercel/
+deployment-source-manifest.json
+package-lock.json
+*.md
+public/

@@ -1,8 +1,8 @@
 {
   "fluid": true,
-  "regions": [
-    "fra1"
-  ],
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "regions": ["fra1"],
   "functions": {
     "api/ws.js": {
       "maxDuration": 300
@@ -10,7 +10,7 @@
   },
   "headers": [
     {
-      "source": "/sync.js",
+      "source": "/client/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -19,7 +19,7 @@
       ]
     },
     {
-      "source": "/realm.js",
+      "source": "/shared/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -28,7 +28,7 @@
       ]
     },
     {
-      "source": "/board.js",
+      "source": "/sw.js",
       "headers": [
         {
           "key": "Cache-Control",

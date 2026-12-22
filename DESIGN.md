@@ -4,7 +4,7 @@ Keep the infinite canvas open and legible. Controls should be easy to find while
 
 ## Visual tokens
 
-Use the shared CSS variables in [precision.css](precision.css) and the appearance preferences in [design-model.js](design-model.js).
+Use the shared CSS variables in [precision.css](client/styles/precision.css) and the appearance preferences in [design-model.js](client/ui/design-model.js).
 
 | Token | Light | Dark |
 | --- | --- | --- |

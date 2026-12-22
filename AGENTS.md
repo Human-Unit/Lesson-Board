@@ -14,14 +14,7 @@ Open http://localhost:3000. For collaboration checks, open a second browser prof
 
 ## Find the relevant code
 
-| Area | Files |
-| --- | --- |
-| App startup and public board identity | `index.html`, `realm.js`, `connection-ui.js` |
-| Canvas and editing | `board.js`, `scene.js`, `object-selection.js`, `workspace.js`, `stroke-smoothing.js`, `ink.js` |
-| Tools and input | `tool-catalog.js`, `tool-palette.js`, `pen-controls.js`, `keyboard.js`, `controls.js`, `touch-controls.js`, `phone.js` |
-| Panels and styling | `composer.js`, `board-menu.js`, `lesson-pages.js`, `precision.css`, `settings.css`, `mobile.css` |
-| Collaboration, persistence, and recovery | `sync.js`, `api/ws.js`, `local-store.js`, `shared-store.js`, `history.js`, `backup.js` |
-| Offline app shell | `sw.js`, `manifest.webmanifest` |
+See the [code map](README.md#code-map) for module locations. The browser entry is `client/core/realm.js`. The three server entry points are `dev.mjs`, `classroom.mjs` and `railway.mjs`. Vercel routes through `api/`. Shared policies live under `shared/`.
 
 ## Implementation guidance
 

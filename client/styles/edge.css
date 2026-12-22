@@ -1,0 +1,614 @@
+/* The dock is a fixed silhouette. The buttons inside scroll independently. */
+.edge-dock {
+  display: contents;
+  --dock: #0b0b10;
+  --ink-ring: #ff7443;
+  --math-ring: #28e5ae;
+  --lesson-ring: #f6e74d;
+  --ring: #bbabff;
+}
+.edge-mounted {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  left: 0;
+  top: calc(50dvh + 4px);
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 64px;
+  gap: 10px;
+}
+.edge-mounted::before,
+.edge-mounted::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  background: radial-gradient(circle at 100% 0, transparent 23px, var(--dock) 24px);
+}
+.edge-mounted::before {
+  bottom: 100%;
+}
+.edge-mounted::after {
+  bottom: 32px;
+  transform: scaleY(-1);
+}
+.edge-mounted #tools.rail.grouped-tools {
+  position: relative;
+  inset: auto;
+  flex: none;
+  width: 64px !important;
+  max-height: calc(100dvh - 218px);
+  border: 0;
+  border-radius: 0 28px 28px 0;
+  padding: 10px 6px !important;
+  gap: 3px !important;
+  background: var(--dock);
+  color: #fafafd;
+  box-shadow: 6px 8px 22px #08061820;
+  backdrop-filter: none;
+  --ui-hover: #24242c;
+  --ui-border: #32323b;
+  --ui-focus: #c1b6ff;
+  --ui-muted: #c4c3cf;
+}
+.edge-mounted #tools.rail .tool-category {
+  grid-template-columns: 36px 16px;
+  border-radius: 20px;
+}
+.edge-mounted
+  #tools.rail
+  button:is(.category-main, .category-more, .rail-pin, .palette-search-button, .rail-fold) {
+  height: 41px;
+  min-height: 41px;
+  position: relative;
+  border-radius: 21px;
+  color: inherit;
+}
+.edge-mounted #tools.rail .category-main .palette-icon {
+  transform: translateX(6px);
+}
+.edge-mounted #tools.rail .palette-search-button .palette-icon {
+  width: 20px;
+  height: 20px;
+}
+.edge-mounted #tools.rail .category-more::after {
+  height: 5px;
+  width: 5px;
+  transform: translate(2px, 10px);
+}
+.edge-mounted #tools.rail .tool-category:has(.active),
+.edge-mounted #tools.rail .tool-category:has([aria-expanded='true']):not(:has(.active)),
+.edge-mounted #tools.rail .palette-search-button[aria-expanded='true'],
+.edge-mounted #tools.rail .rail-pin.active {
+  background: transparent;
+  box-shadow: none;
+}
+.edge-mounted #tools.rail .tool-category:has([aria-expanded='true']) .category-more {
+  color: var(--ring);
+}
+.edge-mounted #tools.rail .tool-category:has([aria-expanded='true']) .category-more::after {
+  opacity: 1;
+  transform: translate(2px, 10px) rotate(-45deg);
+}
+.edge-dock [data-family='ink'] {
+  --ring: var(--ink-ring);
+}
+.edge-dock [data-family='math'],
+.edge-dock [data-instrument] {
+  --ring: var(--math-ring);
+}
+.edge-dock [data-family='lesson'],
+.edge-dock [data-phone-category] {
+  --ring: var(--lesson-ring);
+}
+.edge-dock #tools .category-main,
+.edge-dock #tools .rail-pin,
+.edge-dock #tools .palette-search-button {
+  position: relative;
+}
+.edge-dock #tools :is(.category-main, .rail-pin, .palette-search-button)::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: 34px;
+  height: 34px;
+  box-sizing: content-box;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.edge-mounted #tools.rail .category-main::after {
+  left: calc(50% + 6px);
+}
+.edge-dock
+  #tools
+  :is(.category-main.active, .rail-pin.active, .palette-search-button[aria-expanded='true'])::after {
+  border-color: var(--ring);
+}
+.edge-dock #tools .tool-category:has([aria-expanded='true']) .category-main:not(.active)::after {
+  border-color: #56565f;
+}
+.edge-mounted #settings {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  min-height: 46px;
+  border-radius: 50%;
+  padding: 0;
+  background: var(--dock);
+  color: white;
+  box-shadow: 0 4px 10px #10072424;
+  z-index: 1;
+}
+.edge-mounted #settings .asset-icon {
+  height: 23px;
+  width: 23px;
+}
+.edge-mounted #settings:focus-visible {
+  outline: 3px solid #8a69ed;
+  outline-offset: 2px;
+}
+.edge-mounted #settings:is(:focus-visible, :hover) {
+  background: #282731;
+}
+@media (hover: hover) {
+  .edge-dock #tools .category-main:not(.active):hover::after,
+  .edge-dock #tools .rail-pin:not(.active):hover::after {
+    border-color: #52525e;
+  }
+}
+.edge-dock #tools.grouped-tools:not(.rail) {
+  background: var(--dock);
+  color: #fafafd;
+  border: 0;
+  border-radius: 28px;
+  --ui-border: #33333d;
+  --ui-ink: #fafafd;
+  --ui-muted: #c4c3cf;
+  --ui-hover: #24242c;
+  --ui-focus: #c1b6ff;
+}
+.edge-dock #tools.grouped-tools:not(.rail) button:is(.category-main, .rail-pin).active {
+  background: transparent;
+  box-shadow: none;
+  color: white;
+}
+.edge-dock #tools.grouped-tools:not(.rail) .phone-strip-button.active {
+  background: #24242c;
+  color: var(--ring);
+  box-shadow: none;
+}
+.glass.lesson-glass.context-toolbar {
+  border-radius: 25px;
+}
+.current-tool {
+  position: relative;
+}
+.current-tool svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.current-tool circle {
+  fill: none;
+  stroke-width: 2.4;
+  stroke: var(--ui-border);
+}
+.current-tool .level {
+  stroke: #ff7443;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: var(--width-remaining, 100);
+}
+:root[data-theme='light'] .current-tool .level {
+  stroke: #c44715;
+}
+.context-toolbar:has(.stroke-controls[hidden]) .current-tool svg {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.performance) .edge-mounted {
+    animation: dock-enter 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  body:not(.performance) .edge-mounted #settings {
+    animation: gear-enter 260ms 85ms cubic-bezier(0.2, 0.85, 0.32, 1.14) backwards;
+  }
+  body:not(.performance) .edge-mounted #settings .asset-icon {
+    transition: rotate 210ms ease-out;
+  }
+  body:not(.performance) .edge-mounted #settings:is(:focus-visible, :hover) .asset-icon {
+    rotate: 35deg;
+  }
+  body:not(.performance) .edge-dock #tools :is(.category-main.active, .rail-pin.active)::after {
+    animation: ring-in 190ms ease-out;
+  }
+  body:not(.performance) .current-tool .level {
+    transition: stroke-dashoffset 145ms ease-out;
+  }
+  body:not(.performance) .edge-dock #tools .category-more::after {
+    transition: transform 150ms ease-out;
+  }
+  @keyframes dock-enter {
+    from {
+      translate: -100% 0;
+      opacity: 0;
+    }
+  }
+  @keyframes gear-enter {
+    from {
+      scale: 0.2;
+      translate: 0 -19px;
+      opacity: 0;
+    }
+  }
+  @keyframes ring-in {
+    from {
+      scale: 0.72;
+      opacity: 0.2;
+    }
+    70% {
+      scale: 1.07;
+    }
+    to {
+      scale: 1;
+      opacity: 1;
+    }
+  }
+}
+
+/* Floating controls share the dock palette, while reading panels respect the glass theme. */
+:root {
+  --ui-surface: #ffffff;
+  --ui-ink: #15151f;
+  --ui-muted: #495061;
+  --ui-border: #c6cad5;
+  --ui-hover: #f0eff9;
+  --ui-selected: #e6e1ff;
+  --ui-focus: #5435bc;
+  --ui-action: #5238bd;
+  --ui-action-text: #ffffff;
+  --ui-r-button: 11px;
+  --ui-r-panel: 19px;
+  --ui-r-dialog: 23px;
+  --danger: #a11931;
+}
+:root[data-theme='dark'] {
+  --ui-surface: #19191f;
+  --ui-ink: #fafaff;
+  --ui-muted: #c5c7d4;
+  --ui-border: #484955;
+  --ui-hover: #30303b;
+  --ui-selected: #393351;
+  --ui-focus: #c2b5ff;
+  --ui-action: #c4baff;
+  --ui-action-text: #151127;
+  --danger: #ff9ca9;
+}
+body
+  :is(
+    header.glass.lesson-glass,
+    #people.glass.lesson-glass,
+    .glass.lesson-glass.zoom,
+    #inkControls.glass.lesson-glass,
+    #frameBar,
+    .quick-actions,
+    #returnToWork,
+    #phoneFrame,
+    #followStatus
+  ) {
+  --ui-ink: #fff;
+  --ui-muted: #d1d2df;
+  --ui-border: #5a5a68;
+  --ui-surface: #17171e;
+  --ui-focus: #c7baff;
+  --ui-hover: #30303b;
+  --ui-selected: #3e3959;
+  --ui-action: #ccbeff;
+  --ui-action-text: #171329;
+  background: color-mix(in srgb, #0b0b10 calc(88% + var(--glass-opacity) * 10%), transparent);
+  color: white;
+  border: 1px solid #ffffff38;
+  border-radius: 26px;
+  box-shadow: 0 4px 14px #0b091b24;
+}
+body.performance
+  :is(
+    header.glass.lesson-glass,
+    #people.glass.lesson-glass,
+    .glass.lesson-glass.zoom,
+    #inkControls.glass.lesson-glass
+  ) {
+  background: #0b0b10;
+}
+body
+  :is(
+    header.glass.lesson-glass,
+    #people.glass.lesson-glass,
+    .glass.lesson-glass.zoom,
+    #inkControls,
+    #frameBar,
+    .quick-actions
+  )
+  button:not(.stroke-preset) {
+  border-radius: 22px;
+}
+body #people.glass.lesson-glass #invite {
+  background: #c9bcff;
+  color: #19132f;
+  font-weight: 650;
+}
+body #people.glass.lesson-glass #invite:hover {
+  background: #e1d9ff;
+}
+body header.glass.lesson-glass #status {
+  color: #e4e4ee;
+}
+body header .network-latency {
+  font-size: 12px !important;
+  font-weight: 600;
+}
+body #inkControls .stroke-sample {
+  border-radius: 16px;
+  background: var(--sample-paper, #f8f8ff);
+}
+body #inkControls[data-tool='eraser'] .stroke-sample {
+  background: #282832;
+}
+body #inkControls #widthVal {
+  color: white;
+}
+body #inkControls .custom-ink:not(.ink-selected) {
+  background: #30303c;
+}
+body #inkControls .custom-ink::after {
+  color: white;
+}
+body #inkControls .stroke-menu {
+  background: #17171e;
+  box-shadow: 0 5px 18px #0003;
+}
+body #inkControls .stroke-menu .stroke-preset {
+  color: white;
+}
+body #inkControls .stroke-menu .stroke-preset.selected {
+  background: #40395d;
+}
+body #inkControls .stroke-menu .stroke-menu-title {
+  color: #fafaff;
+}
+body #inkControls .current-tool .level {
+  stroke: #ff8658;
+}
+body #inkControls .swatch,
+body #inkControls .custom-ink {
+  border: 1px solid #ffffff9c;
+}
+body #inkControls .ink-selected {
+  outline-color: #fff;
+}
+body #inkControls .stroke-controls {
+  border-color: #787883;
+}
+body #inkControls #width {
+  --ui-focus: #ff895e;
+  --ui-border: #7b7c89;
+}
+body #phoneStyle::after {
+  box-shadow:
+    0 0 0 2px #000,
+    0 0 0 3px #efefff;
+}
+body .edge-mounted #tools.rail,
+body .edge-dock #tools.grouped-tools:not(.rail),
+body .edge-mounted #settings {
+  box-shadow:
+    inset 0 0 0 1px #ffffff38,
+    0 4px 16px #08061822;
+}
+body .edge-dock #tools button:focus-visible {
+  outline: 2px solid #c7baff;
+  outline-offset: -2px;
+}
+body
+  :is(
+    #tool-palette,
+    .board-menu,
+    #editor.lesson-composer,
+    #panel.glass.lesson-glass:not(.settings-in-dialog),
+    .lesson-pages,
+    #lesson-settings-dialog,
+    #phoneMenu,
+    .stroke-menu
+  ) {
+  border-radius: 20px;
+  box-shadow:
+    0 10px 30px #11112626,
+    0 2px 5px #11112612;
+}
+body #panel.glass.lesson-glass:not(.settings-in-dialog) {
+  background: var(--ui-surface);
+}
+body #lesson-settings-dialog #settings-tabs .settings-tab.active {
+  background: var(--ui-selected);
+  box-shadow: none;
+  border-color: var(--ui-focus);
+}
+body #lesson-settings-dialog .settings-tab.active .settings-icon {
+  color: var(--ui-focus);
+}
+body #lesson-settings-dialog .settings-card {
+  border-radius: 16px;
+}
+body #lesson-settings-dialog .settings-close,
+body #tool-palette .palette-close,
+body #editor .composer-close {
+  border-radius: 50%;
+  color: var(--ui-ink);
+}
+body #tool-palette .palette-result .palette-icon {
+  color: var(--ui-ink);
+}
+body #tool-palette .palette-result-name {
+  font-weight: 550;
+}
+body #tool-palette .palette-search input::placeholder {
+  opacity: 1;
+  color: var(--ui-muted);
+}
+body #tool-palette .save-tool[aria-pressed='true'] {
+  color: var(--ui-focus);
+}
+html body .board-menu button.menu-delete {
+  color: var(--danger);
+}
+html body .quick-actions button.menu-delete {
+  color: #ffa7b0;
+}
+body
+  :is(.board-menu, #editor, #panel, #lesson-settings-dialog, #phoneMenu)
+  :is(input:not([type='range'], [type='checkbox']), textarea, select) {
+  border-color: color-mix(in srgb, var(--ui-ink) 55%, var(--ui-surface));
+}
+body :is(.board-menu, #editor, #panel, #lesson-settings-dialog, #phoneMenu, #inkControls) :focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+
+/* The handle stays outside the scrolling surface and remains reachable in focus mode. */
+#dock-handle {
+  position: fixed;
+  z-index: 6;
+  top: calc(50dvh - 24px);
+  left: 64px;
+  width: 26px;
+  height: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  background: #0b0b10;
+  color: #e4deff;
+  border: 1px solid #ffffff40;
+  border-left: 0;
+  border-radius: 0 24px 24px 0;
+  box-shadow: 4px 2px 8px #09081a18;
+}
+#dock-handle::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(135deg);
+}
+#dock-handle:hover {
+  background: #333042;
+  color: white;
+}
+#dock-handle:focus-visible {
+  outline: 3px solid #aa96ff;
+  outline-offset: -3px;
+}
+.dock-hidden #dock-handle {
+  translate: -64px 0;
+  width: 34px;
+}
+.dock-hidden #dock-handle::before {
+  transform: rotate(-45deg);
+}
+.dock-hidden .edge-mounted {
+  translate: -125% 0;
+  pointer-events: none;
+}
+body:is([data-composer], [data-tool-palette], [data-lesson-pages], [data-phone-sheet]) #dock-handle {
+  display: none;
+}
+body.canvas-focus
+  :is(
+    header.glass,
+    #people,
+    .glass.zoom,
+    #inkControls,
+    #frameBar,
+    .quick-actions,
+    #phoneFrame,
+    #followStatus,
+    #returnToWork,
+    #lesson-minimap,
+    #minimapClose,
+    #panel:not(.settings-in-dialog)
+  ) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+}
+@media (max-width: 760px), (pointer: coarse) and (max-height: 600px) {
+  #dock-handle {
+    left: calc(50% - 26px);
+    top: auto;
+    bottom: calc(var(--m-bottom) + 53px);
+    height: 26px;
+    width: 52px;
+    border: 1px solid #ffffff40;
+    border-bottom: 0;
+    border-radius: 24px 24px 0 0;
+    z-index: 10;
+  }
+  #dock-handle::before {
+    transform: rotate(45deg);
+  }
+  .dock-hidden #dock-handle {
+    translate: 0 calc(var(--m-bottom) + 53px);
+    height: calc(32px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    width: 52px;
+  }
+  .dock-hidden #dock-handle::before {
+    transform: rotate(-135deg);
+  }
+  .dock-hidden #tools.grouped-tools {
+    translate: 0 calc(100% + var(--m-bottom) + 16px);
+    pointer-events: none;
+  }
+  body.inking:not(.dock-hidden) #dock-handle {
+    pointer-events: none;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.performance) :is(.edge-mounted, #dock-handle),
+  body:not(.performance) .edge-dock #tools.grouped-tools:not(.rail) {
+    transition:
+      translate 220ms cubic-bezier(0.2, 0.78, 0.2, 1),
+      opacity 150ms ease;
+  }
+  body:not(.performance) #dock-handle::before {
+    transition: transform 220ms ease;
+  }
+}
+
+/* Keep the reveal handle and selection actions available during quiet periods. */
+body.controls-idle :is(header.glass, #people, .glass.zoom, #inkControls, #frameBar, #phoneFrame) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.performance) :is(header.glass, #people, .glass.zoom, #inkControls, #frameBar, #phoneFrame) {
+    transition:
+      opacity 180ms ease,
+      visibility 180ms;
+  }
+}

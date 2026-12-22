@@ -1,20 +1,47 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Students · Lesson Board</title>
-<link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/students.css"></head>
-<body><main>
-<header><strong>Lesson Board</strong><button hidden id="logout">Sign out</button></header>
-<section id="login" hidden>
-<h1>Teacher sign in</h1><p>Students can join directly with their invitation link.</p>
-<form id="access"><input name="password" autocomplete="current-password" type="password" required placeholder="Teacher password" aria-label="Teacher password"><button class="primary">Sign in</button></form>
-</section>
-<section hidden id="home">
-<h1>My students</h1><p>Each student has a separate board. Reuse their link for the next lesson.</p>
-<form id="create"><input name="title" required maxlength="60" placeholder="Student nickname" aria-label="Student nickname">
-<input name="subject" maxlength="80" placeholder="Subject or grade" aria-label="Subject or grade">
-<button class="primary">Add student</button></form>
-<div id="students"></div>
-</section>
-<p role="status" id="message">Checking classroom…</p>
-</main><script type="module" src="/students.js"></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Students · Lesson Board</title>
+    <link rel="icon" href="/public/icons/icon.svg" />
+    <link rel="stylesheet" href="/client/styles/students.css" />
+  </head>
+  <body>
+    <main>
+      <header><strong>Lesson Board</strong><button hidden id="logout">Sign out</button></header>
+      <section id="login" hidden>
+        <h1>Teacher sign in</h1>
+        <p>Students can join directly with their invitation link.</p>
+        <form id="access">
+          <input
+            name="password"
+            autocomplete="current-password"
+            type="password"
+            required
+            placeholder="Teacher password"
+            aria-label="Teacher password"
+          /><button class="primary">Sign in</button>
+        </form>
+      </section>
+      <section hidden id="home">
+        <h1>My students</h1>
+        <p>Each student has a separate board. Reuse their link for the next lesson.</p>
+        <form id="create">
+          <input
+            name="title"
+            required
+            maxlength="60"
+            placeholder="Student nickname"
+            aria-label="Student nickname"
+          />
+          <input name="subject" maxlength="80" placeholder="Subject or grade" aria-label="Subject or grade" />
+          <button class="primary">Add student</button>
+        </form>
+        <div id="students"></div>
+      </section>
+      <p role="status" id="message">Checking classroom…</p>
+    </main>
+    <script type="module" src="/client/classroom/students.js"></script>
+  </body>
+</html>
