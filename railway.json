@@ -1,0 +1,11 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "deploy": {
+    "startCommand": "node classroom.mjs",
+    "numReplicas": 1,
+    "healthcheckPath": "/ready",
+    "healthcheckTimeout": 30,
+    "drainingSeconds": 15,
+    "restartPolicyType": "ON_FAILURE"
+  }
+}

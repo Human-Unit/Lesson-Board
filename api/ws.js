@@ -3,6 +3,28 @@ import {createServer} from 'node:http';
 import {WebSocketServer,WebSocket} from 'ws';
 import {createDirectory,validBoard,BOARD_BYTES,refreshDelay} from '../board-directory.js';
 import {createHash,randomUUID} from 'node:crypto';
+const classroom=process.env.LESSON_CLASSROOM==='1';
+export const sessions=new Map();
+function teacherToken(req){
+  const token=req.headers.cookie?.match(/(?:^|; *)lesson_session=([a-f0-9]{64})(?:;|$)/)?.[1];
+  return token&&sessions.get(token)>Date.now()?token:null
+}
+export const teacher=req=>!!teacherToken(req);
+export function signOut(req){
+  const token=teacherToken(req);
+  if(!token)return;
+  sessions.delete(token);
+  for(const socket of connections)if(socket.lessonToken===token)socket.terminate()
+}
+export async function manage(args){
+  const result=await directory.command(args);
+  if(args.action==='mode')rooms.get(args.id)?.setMode(args.mode);
+  return result
+}
+export async function drain(){
+  for(const ws of connections)ws.terminate();
+  await Promise.all([...rooms.values()].map(room=>room.store.flush()))
+}
 const connections=new Set(),rooms=new Map();
 const instance=randomUUID(),MAX_RECORD=4_400_000,MAX_ROOMS=12,IDLE_MS=60000;
 const directory=createDirectory({onDelete:id=>rooms.get(id)?.retire()});
@@ -19,6 +41,7 @@ async function directoryRequest(req,res){
   }catch(e){res.statusCode=e.status|| (e instanceof SyntaxError?400:503);res.end(JSON.stringify({error:e.status?e.message:'Board directory unavailable. Try again.',...(!e.status?{reason:storageIssue(e)}:{})}))}
 }
 const server=createServer(async(req,res)=>{
+  if(classroom&&req.method==='POST'){res.writeHead(403);res.end();return}
   if(req.method==='POST')return directoryRequest(req,res);
   const legacy=rooms.get(null);
   let storage=legacy?.store.state||'idle',reason;
@@ -29,12 +52,15 @@ const server=createServer(async(req,res)=>{
     catch(e){storage='error';reason=storageIssue(e);res.statusCode=503}
   }
   res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');
-  res.end(JSON.stringify({ok:storage!=='error',storage,transport:'websocket',version:33,reason,region:process.env.VERCEL_REGION||'local',clients:activeClients(),instance}));});
+  res.end(JSON.stringify({ok:storage!=='error',storage,transport:'websocket',version:34,reason,
+    region:process.env.RAILWAY_REPLICA_REGION||process.env.VERCEL_REGION||'local',
+    classroom,clients:activeClients(),instance}));});
 const wss=new WebSocketServer({noServer:true,maxPayload:5_000_000,perMessageDeflate:{
   threshold:1024, serverNoContextTakeover:true, clientNoContextTakeover:true,
   zlibDeflateOptions:{level:2}, concurrencyLimit:4
 }});
-function originAllowed(req){try{
+export function originAllowed(req){try{
+  if(classroom)return req.headers.origin===process.env.LESSON_ORIGIN;
   const origin=new URL(req.headers.origin||'');const host=(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim();
   const dev=process.env.LESSON_LOCAL==='1'&&['localhost','127.0.0.1'].includes(origin.hostname)&&origin.protocol==='http:';
   return origin.host===host&&(dev||origin.protocol==='https:'&&(['lesson-board-diamond-dogs2.vercel.app','lesson-board-rho.vercel.app'].includes(origin.hostname)||origin.hostname.startsWith('lesson-board-')))
@@ -42,8 +68,11 @@ function originAllowed(req){try{
 server.on('upgrade',(req,socket,head)=>{
   if(!originAllowed(req)){socket.destroy();return}
   const url=new URL(req.url,'http://localhost'),id=url.searchParams.get('board');
-  if(id!==null&&!validBoard(id)){socket.destroy();return}
-  wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,id))
+  if(classroom&&!id||id!==null&&!validBoard(id)){socket.destroy();return}
+  wss.handleUpgrade(req,socket,head,ws=>{
+    ws.lessonToken=teacherToken(req);
+    wss.emit('connection',ws,id,!!ws.lessonToken)
+  })
 });
 server.on('close',()=>{for(const room of rooms.values())room.retire();rooms.clear()});
 const newer=(a,b)=>!b||a.clock>b.clock||(a.clock===b.clock&&a.actor>b.actor);
@@ -52,7 +81,26 @@ const validColor=x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x);
 const types=new Set(['pen','eraser','line','arrow','rect','square','ellipse','circle','triangle','right','rhombus','trapezoid','parallelogram','polygon','angle','axes','frame','image','text','latex','sticky']);
 function validShape(s){return s&&validId(s.id)&&types.has(s.type)&&[s.x,s.y,s.w,s.h].every(Number.isFinite)&&s.w>0&&s.h>0&&Math.max(Math.abs(s.x),Math.abs(s.y),s.w,s.h)<1e7&&(!s.src||typeof s.src==='string'&&s.src.length<MAX_RECORD&&/^data:image\/(?:png|jpeg|webp|gif|svg\+xml);base64,/.test(s.src))&&(!s.points||Array.isArray(s.points)&&s.points.length<=20000&&s.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))&&(!s.math||typeof s.math==='object'&&JSON.stringify(s.math).length<12000)}
 function validRecord(r){if(!r||Object.hasOwn(r,'media')||!validId(r.id)||!validId(r.actor)||!Number.isSafeInteger(r.clock)||r.clock<0||(!r.deleted&&(!validShape(r.shape)||r.shape.id!==r.id)))return false;return true}
-function createRoom(id){
+function createRoom(id,mode='together'){
+function setMode(next){
+  mode=next;
+  for(const [ws,c] of clients){
+    if(!c.teacher&&mode==='ended')ws.close(4404,'Lesson ended');
+    else if(c.id)send(ws,{kind:'lesson-mode',mode,teacherId:teacherId(),teacher:c.teacher})
+  }
+}
+function teacherId(){return [...clients.values()].find(c=>c.teacher&&c.id)?.id}
+function permit(c,r){
+  if(!classroom)return true;
+  if(!r||typeof r!=='object')return false;
+  const old=records.get(r.id)?.record;
+  if(!c.teacher){
+    if(!['practice','together','homework'].includes(mode))return false;
+    if(old&&!old.studentWork||r.shape?.type==='frame'||r.shape?.locked)return false
+  }
+  r.studentWork=!c.teacher;
+  return true
+}
 const clients=new Map(),records=new Map();let totalBytes=0,digest=null,lastActivity=Date.now(),lastRefresh=0,idleSince=0,retired=false;
 const MAX_STATE=id?BOARD_BYTES:32*1024*1024;
 function accept(r){if(!validRecord(r))return false;const old=records.get(r.id);if(!newer(r,old?.record))return false;const size=Buffer.byteLength(JSON.stringify(r));if(size>MAX_RECORD||totalBytes-(old?.size||0)+size>MAX_STATE||!old&&records.size>=20000)return false;totalBytes+=size-(old?.size||0);records.set(r.id,{record:r,size});digest=null;lastActivity=Date.now();return true}
@@ -117,6 +165,7 @@ function sendSnapshot(ws,have,done){
 function roster(){broadcast({kind:'roster',peers:[...clients.values()].filter(c=>c.id).map(c=>c.id),instance})}
 const snapshot=()=>[...records.values()].map(item=>item.record);
 const store=sharedStore({
+  ...(classroom?{delay:5000}:{}),
   backend:storageBackend(process.env,id),snapshot,deduplicate:!!id,
   notify:state=>broadcast({kind:'storage',state}),
   merge(rows){
@@ -158,6 +207,7 @@ function historyAction(ws,c,m){
   if(!validId(m.id)||!Array.isArray(m.records)||!Array.isArray(m.expected)||m.records.length!==m.expected.length||m.records.length>20000)return;
   const next=new Map();let bytes=totalBytes;
   for(const [i,r] of m.records.entries()){
+    if(!permit(c,r))return reply('conflict');
     if(!r||!validId(r.id)||next.has(r.id)||r.actor!==c.id||!Number.isSafeInteger(r.clock)||(!r.deleted&&(!validShape(r.shape)||r.shape.id!==r.id)))return reply('retry');
     const old=records.get(r.id),v=m.expected[i];
     if(!old||!Array.isArray(v)||old.record.actor!==v[0]||old.record.clock!==v[1]||!newer(r,old.record)){
@@ -180,21 +230,23 @@ function asPresence(m,id){
   if(m.camera&&validNav(m.camera))p.camera={x:m.camera.x,y:m.camera.y,zoom:m.camera.zoom,frame:validId(m.camera.frame)?m.camera.frame:null};
   return p;
 }
-function attach(ws){if(retired||clients.size>=(id?24:100)){ws.close(1013,'Room full');return}const c={id:null,presence:null,tokens:100,refill:Date.now(),lastNav:0};clients.set(ws,c);const joinTimeout=setTimeout(()=>{if(!c.id)ws.close(1008,'Join timeout')},20000);joinTimeout.unref();ws.once('close',()=>clearTimeout(joinTimeout));send(ws,{kind:'welcome',instance,rooms:true});ws.on('message',async data=>{
-if(retired)return;let m;try{m=JSON.parse(data.toString())}catch{return}if(!m||typeof m!=='object')return;const now=Date.now();c.tokens=Math.min(100,c.tokens+(now-c.refill)*.065);c.refill=now;if(c.tokens<1)return;c.tokens--;if(m.kind==='join'){if(c.id||c.opening||!validId(m.from))return;
+function attach(ws,isTeacher){if(classroom&&!isTeacher&&mode==='ended'){ws.close(4404,'Lesson ended');return}if(retired||clients.size>=(id?24:100)){ws.close(1013,'Room full');return}const c={teacher:isTeacher,id:null,presence:null,tokens:100,refill:Date.now(),lastNav:0};clients.set(ws,c);const joinTimeout=setTimeout(()=>{if(!c.id)ws.close(1008,'Join timeout')},20000);joinTimeout.unref();ws.once('close',()=>clearTimeout(joinTimeout));send(ws,{kind:'welcome',instance,rooms:true});ws.on('message',async data=>{
+if(retired)return;
+if(c.teacher&&!(sessions.get(ws.lessonToken)>Date.now())){ws.terminate();return}
+let m;try{m=JSON.parse(data.toString())}catch{return}if(!m||typeof m!=='object')return;const now=Date.now();c.tokens=Math.min(100,c.tokens+(now-c.refill)*.065);c.refill=now;if(c.tokens<1)return;c.tokens--;if(m.kind==='join'){if(c.id||c.opening||!validId(m.from))return;
 c.opening=true;
 // New room links must use the isolated protocol. Never silently fall back.
 if(id&&m.board!==id||!id&&m.board){ws.close(4404,'Wrong board');return}
 try{await joinStore()}catch(e){ws.close(e.deleted?4404:4413,'Storage unavailable');return}
 if(ws.readyState!==WebSocket.OPEN)return;
-c.id=m.from;clearTimeout(joinTimeout);send(ws,{kind:'joined',instance,board:id,rooms:true,storage:store.state,region:process.env.VERCEL_REGION||'local',snapshotMarker:true,delta:true});startSnapshot(ws,c,m);for(const p of clients.values())if(p!==c&&p.presence)send(ws,p.presence);roster();return}if(!c.id||m.from!==c.id)return;if(m.kind==='history')return historyAction(ws,c,m);if(m.kind==='presence'){
+c.id=m.from;clearTimeout(joinTimeout);send(ws,{kind:'joined',instance,board:id,rooms:true,storage:store.state,region:process.env.VERCEL_REGION||'local',snapshotMarker:true,delta:true});if(classroom)setMode(mode);startSnapshot(ws,c,m);for(const p of clients.values())if(p!==c&&p.presence)send(ws,p.presence);roster();return}if(!c.id||m.from!==c.id)return;if(m.kind==='history')return historyAction(ws,c,m);if(m.kind==='presence'){
   const p=asPresence(m,c.id);
   if(p){c.presence=p;broadcast(p,ws)}
-}else if(m.kind==='navigate'&&validNav(m)&&now-c.lastNav>=1900){c.lastNav=now;broadcast({kind:'navigate',from:c.id,target:m.target||null,x:m.x,y:m.y,zoom:m.zoom,frame:validId(m.frame)?m.frame:null,name:c.presence?.name||'Guest'},ws,m.target||null)}else if(m.kind==='preview'&&validShape(m.shape)&&m.shape.points?.length<=1000){const pointer=Array.isArray(m.tip)&&c.presence
+}else if(m.kind==='navigate'&&(!classroom||c.teacher)&&validNav(m)&&now-c.lastNav>=1900){c.lastNav=now;broadcast({kind:'navigate',from:c.id,target:m.target||null,x:m.x,y:m.y,zoom:m.zoom,frame:validId(m.frame)?m.frame:null,name:c.presence?.name||'Guest'},ws,m.target||null)}else if(m.kind==='preview'&&(!classroom||c.teacher||['practice','together','homework'].includes(mode))&&validShape(m.shape)&&m.shape.points?.length<=1000){const pointer=Array.isArray(m.tip)&&c.presence
   ? asPresence({...c.presence,x:m.tip[0],y:m.tip[1],seq:m.tip[2]},c.id)
   : asPresence(m.pointer,c.id);
 if(pointer)c.presence=pointer;
-broadcast({kind:'preview',from:c.id,shape:m.shape,pointer},ws)}else if(m.kind==='ops'&&Array.isArray(m.records)&&m.records.length<=100){const changed=m.records.filter(accept);
+broadcast({kind:'preview',from:c.id,shape:m.shape,pointer},ws)}else if(m.kind==='ops'&&Array.isArray(m.records)&&m.records.length<=100){const changed=m.records.filter(r=>permit(c,r)&&accept(r));
 if(changed.length){store.dirty();broadcast({kind:'ops',from:c.id,records:changed},ws)}
 const rejected=m.records.filter(r=>r&&validId(r.id)&&newer(r,records.get(r.id)?.record)).map(r=>[r.id,r.clock,r.actor]);
 const corrections=m.records.map(r=>r&&records.get(r.id)?.record).filter((r,i)=>r&&newer(r,m.records[i]));
@@ -204,11 +256,11 @@ c.awaitingHave=false;sendSnapshot(ws,m.have,()=>{c.syncing=false})
 }else if(m.kind==='sync'&&!c.syncing){
 c.syncing=true;
 try{if(Date.now()-lastRefresh>=15000){await store.refresh();lastRefresh=Date.now()}}catch(e){if(e.deleted){retire();return}}
-startSnapshot(ws,c,m);for(const p of clients.values())if(p!==c&&p.presence)send(ws,p.presence)}else if(m.kind==='ping'){send(ws,{kind:'pong',at:m.at})}});ws.on('close',()=>{clients.delete(ws);if(!clients.size){idleSince=Date.now();if(!retired)store.flush().catch(()=>{})}if(c.id&&!Array.from(clients.values()).some(x=>x.id===c.id))broadcast({kind:'leave',from:c.id});roster()})}
-return {attach,store,pulse,retire,get size(){return clients.size}}
+startSnapshot(ws,c,m);for(const p of clients.values())if(p!==c&&p.presence)send(ws,p.presence)}else if(m.kind==='ping'){send(ws,{kind:'pong',at:m.at})}});ws.on('close',()=>{clients.delete(ws);if(classroom&&c.teacher&&!retired)setMode(mode);if(!clients.size){idleSince=Date.now();if(!retired)store.flush().catch(()=>{})}if(c.id&&!Array.from(clients.values()).some(x=>x.id===c.id))broadcast({kind:'leave',from:c.id});roster()})}
+return {attach,store,pulse,retire,setMode,get size(){return clients.size}}
 }
 setInterval(()=>{for(const room of rooms.values())room.pulse(Date.now())},5000).unref();
-wss.on('connection',async(ws,id)=>{
+wss.on('connection',async(ws,id,isTeacher)=>{
   ws.on('error',()=>{});
   if(connections.size>=100){ws.close(1013,'Server busy');return}
   connections.add(ws);ws.once('close',()=>connections.delete(ws));
@@ -217,14 +269,15 @@ wss.on('connection',async(ws,id)=>{
   function hold(data){bytes+=data.length;if(bytes>5000000||first.length>=2){ws.close(1009,'Join too large');return}first.push(data)}
   ws.on('message',hold);
   try{
-    if(id&&!await directory.lookup(id)){ws.close(4404,'Board unavailable');return}
+    const entry=id&&await directory.lookup(id);
+    if(id&&!entry){ws.close(4404,'Board unavailable');return}
     if(ws.readyState!==WebSocket.OPEN)return;
     let room=rooms.get(id);
     if(!room){
       if(rooms.size>=MAX_ROOMS){for(const r of rooms.values())if(!r.size)r.pulse(Date.now()+IDLE_MS);if(rooms.size>=MAX_ROOMS){ws.close(1013,'Server busy');return}}
-      room=createRoom(id);rooms.set(id,room)
+      room=createRoom(id,entry?.mode);rooms.set(id,room)
     }
-    ws.off('message',hold);room.attach(ws);
+    ws.off('message',hold);room.attach(ws,isTeacher);
     for(const data of first)ws.emit('message',data);
   }catch{ws.close(4413,'Directory unavailable')}
 });

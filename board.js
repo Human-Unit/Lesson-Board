@@ -40,6 +40,9 @@ let selectedSet=new Set(),followId=null,recognition=ls('lesson-auto-shapes')==='
 const types=['pen','eraser','line','arrow','rect','square','ellipse','circle','triangle','right','rhombus','trapezoid','parallelogram','polygon','angle','axes','frame','image','text','latex','sticky'];const tools=[['select','↖','Select','V'],['pen','✎','Pen','P'],['eraser','◇','Eraser','E'],['text','T','Text','T'],['latex','√x','LaTeX','M'],['shapes','▱','Shapes','S'],['line','╱','Line','L'],['arrow','→','Arrow','A'],['image','▧','Image','I'],['sticky','▤','Sticky','N'],['pan','✥','Pan','H'],['extras','⋯','Math & teaching','']];
 function node(t,a={},v){let n=document.createElementNS(NS,t);for(const[k,x]of Object.entries(a))n.setAttribute(k,String(x));if(v!=null)n.textContent=v;return n}function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',4000)}
 let network={},participantsView=null;
+const session=document.documentElement.hasAttribute('data-classroom')
+  ? (await import('./lesson-session.js')).lessonSession(boardId,id=>{followId=id||null;updateFollowStatus()})
+  : null;
 window.addEventListener('lesson-network',e=>{network=e.detail;status()});
 function status(){
   const {pending,initialSync,cloud,rejected}=network;
@@ -56,6 +59,7 @@ function status(){
     if(cloud==='saved')detail='Synced'
   }
   const label=link+' · '+detail;
+  session?.update(network,label);
   participantsView?.updateStatus(network,label);
   if($('status').textContent!==label)$('status').textContent=label;
   $('status').title=label+' · '+storage
@@ -78,8 +82,13 @@ const next={scale:z,ox:innerWidth/2-m.camera.x*z,oy:innerHeight/2-m.camera.y*z};
 const target=camera.target();
 if(Math.abs(target.scale-z)>.001||Math.abs(target.ox-next.ox)>1||Math.abs(target.oy-next.oy)>1)camera.travel(next,140)}}if(m.kind==='preview'&&valid(m.shape)&&m.shape.points?.length<=1000&&!records.has(m.shape.id)){ghosts.set(m.shape.id,{shape:m.shape,seen:Date.now()});if(m.shape.laser){const id=m.shape.id,at=Date.now();setTimeout(()=>{if((ghosts.get(id)?.seen||Infinity)<=at){ghosts.delete(id);draw(false)}},1000)}draw(false)}if(m.kind==='leave'){remote.delete(m.from);if(followId===m.from){followId=null;updateFollowStatus()}present();draw(false)}}
 function present(){$('avatars').replaceChildren(...[{id:actor,name,color},...remote.values()].slice(0,6).map(p=>{let a=document.createElement('span');a.className='avatar';a.style.background=p.color;a.title=p.name;a.textContent=p.name.slice(0,2).toUpperCase();return a}));status();participantsView?.updateRoster(remote,followId)}setInterval(()=>{for(const[k,p]of remote)if(Date.now()-p.seen>22000){remote.delete(k);if(followId===k){followId=null;updateFollowStatus()}}for(const[k,p]of ghosts)if(Date.now()-p.seen>4000)ghosts.delete(k);present();draw(false)},2000);
-function batchOps(items){const changes=[];for(const {s,del=false}of items){const old=records.get(s.id);changes.push({id:s.id,before:stamp(old),prev:old&&!old.deleted?clone(old.shape):null,next:del?null:clone(s)});op(s,del,false)}if(changes.length){remember(undo,changes,records);redo=[];draw()}}
-function op(s,del=false,track=true){const old=records.get(s.id);const r={id:s.id,actor,clock:++clock,deleted:del,shape:del?null:clone(s)};
+function batchOps(items){
+  if(session&&items.some(({s})=>!session.allows(records.get(s.id),s))){toast('This change needs the teacher.');return}
+  const changes=[];for(const {s,del=false}of items){const old=records.get(s.id);changes.push({id:s.id,before:stamp(old),prev:old&&!old.deleted?clone(old.shape):null,next:del?null:clone(s)});op(s,del,false)}if(changes.length){remember(undo,changes,records);redo=[];draw()}}
+function op(s,del=false,track=true){const old=records.get(s.id);
+if(session&&!session.allows(old,s)){toast('This change needs the teacher.');return}
+const r={id:s.id,actor,clock:++clock,deleted:del,shape:del?null:clone(s)};
+session?.stamp(r);
 if(accept(r)){
   if(track){remember(undo,[{id:s.id,before:stamp(old),prev:old&&!old.deleted?clone(old.shape):null,next:r.shape}],records);redo=[]}
   net?.push(r);draw()
@@ -95,6 +104,10 @@ async function step(a,b,back){
     const shape=back?q.prev:q.next;
     return {id:q.id,actor,clock:++clock,deleted:!shape,shape:shape||null}
   });
+  if(session){
+    if(writes.some(r=>!session.allows(records.get(r.id),r.shape))){toast('This change needs the teacher.');return}
+    writes.forEach(r=>session.stamp(r))
+  }
   applyingHistory=true;
   try{
     const result=await net?.guard(writes,changes.map(q=>q.expected));
@@ -361,7 +374,7 @@ svg.addEventListener('pointerdown',()=>{
   if(camera.cancel())view()
 },true);
 installTouch(svg,{camera:()=>({scale,ox,oy}),apply:c=>{followId=null;activeFrame=null;({scale,ox,oy}=c);view()},cancel:()=>{finishInk();if(drag?.erase&&!drag.touch)finishErase(drag);if(drag?.touch)clearTouchErase(drag);drag=null;angleDraft=null;localLaser=null;draw()}});
-svg.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1)return;if(drag)return;let p=point(e);if(space||tool==='pan'||e.button===1){followId=null;activeFrame=null;drag={pan:true,x:e.clientX,y:e.clientY,ox,oy};svg.setPointerCapture(e.pointerId);return}
+svg.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1)return;if(drag)return;let p=point(e);if(session?.readOnly||space||tool==='pan'||e.button===1){followId=null;activeFrame=null;drag={pan:true,x:e.clientX,y:e.clientY,ox,oy};svg.setPointerCapture(e.pointerId);return}
 if(document.body.dataset.autoHide==='true'&&['pen','highlighter','eraser','objecteraser','line','arrow','shapes'].includes(tool)){
   window.dispatchEvent(new Event('lesson-drawing-start'))
 }
@@ -805,7 +818,7 @@ function selectionActions(){let all=selectedObjects();if(!all.length)return;
 if(mobileLayout()){if(all.length>1)note(all.length+' objects selected')}
 else note(all.length>1?all.length+' objects selected · Shift-click to extend selection':'Shift-click to select multiple objects');
 const menu=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Object actions';menu.append(summary);panel.append(menu);function item(t,fn){let el=document.createElement('button');el.className='extra-item';el.textContent=t;el.onclick=fn;menu.append(el)}const lockButton=button(all.every(s=>s.locked)?'Unlock selection':'Lock selection',()=>{setLocked(selectedObjects(),!all.every(s=>s.locked))});lockButton.className='extra-item';if(all.filter(s=>!s.locked).length>1)item('Group selection',()=>groupSelected());if(all.some(s=>s.group&&!s.locked))item('Ungroup',()=>groupSelected(true));item('Copy',()=>copyObjects());if(all.some(s=>!s.locked))item('Cut',()=>copyObjects(true));if(boardClipboard.length)item('Paste objects',()=>duplicateObjects(boardClipboard));item('Duplicate selection',()=>duplicateObjects());item('Bring to front',()=>arrange(selectedObjects(),true));item('Send to back',()=>arrange(selectedObjects(),false));if(all.length>1)item('Delete selection',remove)}
-function eraseAt(e){const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('#world [data-id]');let r=hit&&records.get(hit.dataset.id);if(!r||r.deleted||r.shape.locked)return;if(drag?.erase&&drag.touch){drag.hits.add(r.id);const el=objectNodes.get(r.id)?.el;if(el)el.classList.add('touch-erasing');return}if(drag?.erase){drag.erased.push({before:stamp(r),id:r.id,prev:clone(r.shape),next:null});op(r.shape,true,false)}else op(r.shape,true);if(selected===r.id)selected=null;selectedSet.delete(r.id)}
+function eraseAt(e){const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('#world [data-id]');let r=hit&&records.get(hit.dataset.id);if(!r||r.deleted||r.shape.locked||session&&!session.allows(r,r.shape))return;if(drag?.erase&&drag.touch){drag.hits.add(r.id);const el=objectNodes.get(r.id)?.el;if(el)el.classList.add('touch-erasing');return}if(drag?.erase){drag.erased.push({before:stamp(r),id:r.id,prev:clone(r.shape),next:null});op(r.shape,true,false)}else op(r.shape,true);if(selected===r.id)selected=null;selectedSet.delete(r.id)}
 function clearTouchErase(d){for(const id of d.hits||[])objectNodes.get(id)?.el.classList.remove('touch-erasing')}
 function finishErase(d){if(d.erased?.length){remember(undo,d.erased,records);redo=[];draw()}}
 function laserAt(p){if(!laserId)return;localLaser={...fresh('pen',p),id:laserId,w:2,h:2,points:[[0,0],[.1,.1]],laser:true,color:'#e43c39',width:7};draw(false);net?.cursor({kind:'preview',shape:localLaser})}
@@ -1074,6 +1087,6 @@ default:choose(id,true);if(panelMode==='properties'&&id!=='select'){panelMode=nu
 const mobileProps=document.createElement('button');mobileProps.id='mobileProperties';mobileProps.hidden=true;mobileProps.type='button';mobileProps.setAttribute('aria-label','Toggle selected object properties');mobileProps.onclick=()=>{mobileInspectorOpen=!mobileInspectorOpen;syncMobileInspector()};document.body.append(mobileProps);window.addEventListener('resize',syncMobileInspector);palette=installToolPalette($('tools'),runPaletteTool,{frames:()=>lessonPages(shapes()).slice(0,60),isRecognition:()=>recognition});
 
 choose('pen');view();draw();present();await disk.open();draw();if(requestedBoard===null||boardId)net=transport({room,board:boardId,actor,records,receive,presence:profile,onStatus:s=>{connection=s;status()},onPeers:()=>{}});
-installBoardLibrary({boardId,legacyRoom:ls('lesson-last-room'),getRecords:()=>records,
+if(!session)installBoardLibrary({boardId,legacyRoom:ls('lesson-last-room'),getRecords:()=>records,
   canLeave:()=>storage==='Saved locally'&&!activeNote&&!applyingHistory,toast});
 if(requestedBoard!==null&&!boardId){status();toast('Invalid board link. Open My boards to continue.')}

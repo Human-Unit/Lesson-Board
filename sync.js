@@ -74,7 +74,7 @@ function pos(m){if(m.id!==m.from||!Number.isFinite(m.x)||!Number.isFinite(m.y))r
 function acknowledge(id,clock,owner){if(rejected.has(id)&&!newer(records.get(id),{clock,actor:owner}))rejected.delete(id);let v={clock,actor:owner};const old=serverVersions.get(id);if(newer(v,old))serverVersions.set(id,v);const r=pending.get(id);if(r&&!newer(r,v)){pending.delete(id);inflight.delete(id)}}
 function reconcile(){if(!joined)return;for(const r of records.values()){if(newer(r,serverVersions.get(r.id)))pending.set(r.id,r)}initialSync=false;flush();metrics()}
 function handle(m,localOnly=false){if(!m||typeof m!=='object'||m.from===actor)return;switch(m.kind){case'history-result':if(!localOnly)transactions.get(m.id)?.(m.status);break;case'welcome':break; // onopen already sent join
-case'navigate':if(!localOnly)control(m);break;
+case'lesson-mode':case'navigate':if(!localOnly)control(m);break;
 case'snapshot-end':
   if(!localOnly&&initialSync){clearTimeout(joinTimer);if(m.matched)for(const [id,clock,owner]of snapshotHave||[])acknowledge(id,clock,owner);snapshotHave=null;reconcile()}
   break;

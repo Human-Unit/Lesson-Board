@@ -2,6 +2,10 @@
 
 Real-time mathematical whiteboard with a preserved original classroom and isolated new boards. [Live application](https://lesson-board-diamond-dogs2.vercel.app).
 
+## Teacher classroom
+
+Run `npm ci` and `npm run classroom`, then open http://localhost:3100. Use a second browser profile for the student. [Classroom setup, Railway and backups](docs/CLASSROOM.md) covers sign-in, isolated storage, permissions and recovery. The classroom uses a separate server entry point. Existing public rooms remain on the original deployment.
+
 ## Local development
 
 ```sh

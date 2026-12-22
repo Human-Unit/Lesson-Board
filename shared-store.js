@@ -35,6 +35,10 @@ export function storageBackend(env=process.env,key=null){
       async write(bytes,etag){
         const old=await this.read();
         if(old?.etag!==etag)throw Error('Version conflict');
+        if(old&&env.LESSON_CLASSROOM==='1'){
+          const {backup}=await import('./volume.mjs');
+          await backup(file,old.bytes)
+        }
         const tmp=file+'.'+randomUUID()+'.tmp';await writeFile(tmp,bytes);await rename(tmp,file);
         return createHash('sha256').update(bytes).digest('hex')
       }

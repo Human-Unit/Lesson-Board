@@ -1,3 +1,7 @@
 node_modules/
 .env*
 .vercel/
+owner.key
+teacher.key
+state.gz*
+.railway/

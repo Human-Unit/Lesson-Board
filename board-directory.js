@@ -35,7 +35,9 @@ export function createDirectory({backend=storageBackend(process.env,'directory-v
     return inflight
   }
   async function lookup(id){if(!validBoard(id))return null;return (await read()).boards.find(b=>b.id===id&&!b.deleted)||null}
-  function publicBoard({id,title,archived,created}){return {id,title,archived:!!archived,created}}
+  function publicBoard({id,title,archived,created,subject,mode}){
+    return {id,title,archived:!!archived,created,subject:subject||'',mode:mode||'together'}
+  }
   async function tombstone(id){
     const storage=roomBackend(id);
     if(!storage)return;
@@ -54,12 +56,16 @@ export function createDirectory({backend=storageBackend(process.env,'directory-v
         if(active.length>=BOARD_LIMIT||records.length>=RETIRE_LIMIT)throw fail('Board capacity reached',409);
         if(owned.length>=OWNER_LIMIT)throw fail('You can keep up to 10 boards',409);
         if(records.filter(b=>now()-b.created<86400000).length>=DAILY_LIMIT)throw fail('Daily creation limit reached. Try tomorrow.',429);
-        board={id:randomUUID(),owner,title:title||'Untitled board',created:now(),archived:false};
+        board={id:randomUUID(),owner,title:title||'Untitled board',created:now(),archived:false,subject:String(args.subject||'').trim().slice(0,80),mode:'together'};
         records.push(board)
       }else{
         board=owned.find(b=>b.id===args.id);
         if(!board)throw fail('Board unavailable or you do not own it',404);
         if(action==='rename'){if(!title)throw fail('Enter a board name');board.title=title}
+        else if(action==='mode'){
+          if(!['explain','practice','together','review','homework','ended'].includes(args.mode))throw fail('Unknown lesson mode');
+          board.mode=args.mode
+        }
         else if(action==='archive')board.archived=args.archived===true;
         else if(action==='delete'){
           // Leave a tiny tombstone under the original key. Stale functions cannot
@@ -77,7 +83,7 @@ export function createDirectory({backend=storageBackend(process.env,'directory-v
     if(typeof args?.owner!=='string'||!/^[0-9a-f]{64}$/.test(args.owner))throw fail('Browser owner key required');
     const owner=hash(args.owner),action=args.action;
     if(action==='list')return {boards:(await read()).boards.filter(b=>!b.deleted&&b.owner===owner).map(publicBoard)};
-    if(!['create','rename','archive','delete'].includes(action))throw fail('Unknown action');
+    if(!['create','rename','archive','delete','mode'].includes(action))throw fail('Unknown action');
     tokens=Math.min(30,tokens+(now()-refilled)/4000);refilled=now();
     if(tokens<1)throw fail('Too many board changes. Try again shortly.',429);tokens--;
     const work=chain.then(()=>mutate(owner,action,args));

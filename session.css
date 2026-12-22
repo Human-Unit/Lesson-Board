@@ -1,0 +1,14 @@
+body.lesson-closed #board{visibility:hidden}
+body.lesson-closed #sessionBar{top:50%;bottom:auto;left:50%;transform:translate(-50%,-50%);padding:18px}
+#sessionBar{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:15px;z-index:65;max-width:calc(100vw - 30px);display:flex;align-items:center;gap:10px;background:#202033;color:#fff;padding:6px 12px;border-radius:14px;font:600 13px/1.4 "Segoe UI",sans-serif;box-shadow:0 3px 15px #19191f20}
+#sessionBar a{color:white;text-decoration:underline;text-underline-offset:3px}
+#sessionBar select{width:auto;height:33px;background:#433686;color:white;border:1px solid #9583ee;border-radius:8px;padding:0 7px;font:inherit}
+#sessionBar [hidden],#sessionBar span:empty{display:none!important}
+#sessionBar [role=status]{color:#85efc9}
+#sessionBar.warning [role=status]{color:#ffcd85}
+.student-view :is([data-category],[data-phone-category]):not([data-category=select],[data-category=draw],[data-category=erase],[data-category=content],[data-category=geometry],[data-phone-category=select],[data-phone-category=draw],[data-phone-category=erase],[data-phone-category=content],[data-phone-category=geometry]),
+.student-view :is(#invite,#bring,#phoneBoards,#phoneShare,[data-instrument]){display:none!important}
+@media(max-width:1190px),(max-height:560px){
+ #sessionBar{left:50%;transform:translateX(-50%);bottom:auto;top:calc(66px + env(safe-area-inset-top));width:max-content;font-size:11px;gap:6px;padding:4px 8px}
+ #sessionBar select{height:28px}
+}
