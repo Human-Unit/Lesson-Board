@@ -1,7 +1,7 @@
 {
   "$schema": "https://railway.com/railway.schema.json",
   "deploy": {
-    "startCommand": "node classroom.mjs",
+    "startCommand": "node railway.mjs",
     "numReplicas": 1,
     "healthcheckPath": "/ready",
     "healthcheckTimeout": 30,

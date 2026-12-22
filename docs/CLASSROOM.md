@@ -25,6 +25,8 @@ Use one board per student. Anyone holding its link shares the student role, incl
 
 Use the revised source with railway.json on a single Node service. Keep one replica and one persistent volume, for example mounted at /data. Provide a Railway public domain, or set LESSON_DOMAIN to the exact custom hostname without the scheme. Set TEACHER_PASSWORD as a private variable with a unique random value of at least 16 characters. Keep credentials out of source control. The process reads PORT, RAILWAY_VOLUME_MOUNT_PATH and RAILWAY_PUBLIC_DOMAIN. The readiness endpoint is /ready. Both the WebSocket and the dashboard must use the configured domain.
 
+Railway launches railway.mjs. Until the domain, password and volume are configured, /ready reports public-board-only and the original guest board runs in memory. This public mode never uses the teacher volume. Export any work before switching. After configuration /ready reports ready and the homepage shows Teacher sign in. A storage failure in configured classroom mode stops startup.
+
 The new classroom starts empty. Existing Vercel Blob and local development boards are separate. To transfer a lesson, export its editable backup, open a fresh student board as the teacher, import the backup and confirm the result in another browser. Check both directions of live drawing over different networks, end and reopen a session, then verify a saved drawing after a redeployment before relying on this for lessons.
 
 ## Recovery
@@ -32,5 +34,3 @@ The new classroom starts empty. Existing Vercel Blob and local development board
 Shared edits are scheduled for disk every five seconds during activity, on last disconnect and on graceful shutdown. An abrupt stop can leave the latest changes only in browser storage. The server saves the prior compressed version on the first overwrite of a file each UTC day in three rotating slots. These copies are on the same volume. They can include deleted material and do not protect against volume loss. Keep regular separate volume backups and editable exports.
 
 For a single board restore, stop the service and preserve a copy of the full directory first. Identify state.gz.BOARD_ID from the board URL. Inspect modification times of its .backup-0 through .backup-2 siblings. Check that the chosen gzip file decompresses to valid JSON with a records array. Copy it over the corresponding state file and restart. Verify from a clean profile before reconnecting existing browsers, which may replay newer local records. Directory recovery requires matching owner.key and state.gz.directory-v1. Never serve the volume as public assets.
-
-Run npm test for the regression suite including server-side role enforcement, restart, sign-out and backup checks.

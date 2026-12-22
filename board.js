@@ -57,6 +57,7 @@ function status(){
   else if(connection.links&&!initialSync&&storage==='Saved locally'){
     if(cloud==='saving')detail='Saving board';
     if(cloud==='saved')detail='Synced'
+    if(cloud==='memory')detail='Saved on this device only'
   }
   const label=link+' · '+detail;
   session?.update(network,label);

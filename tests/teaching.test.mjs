@@ -9,6 +9,25 @@ import {join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
 import WebSocket from 'ws';
 
+test('incomplete Railway setup keeps the public board isolated and memory-only',{timeout:8000},async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'lesson-public-'));
+  const child=spawn(process.execPath,['railway.mjs'],{
+    env:{...process.env,RAILWAY_ENVIRONMENT_ID:'test',PORT:'0',TEACHER_PASSWORD:'',
+      RAILWAY_PUBLIC_DOMAIN:'classroom.example.test',RAILWAY_VOLUME_MOUNT_PATH:dir,
+      LESSON_STATE_FILE:join(dir,'private.gz')},stdio:['ignore','pipe','pipe']
+  });
+  t.after(async()=>{
+    if(child.exitCode===null){child.kill();await once(child,'exit')}
+    await rm(dir,{recursive:true,force:true})
+  });
+  const [line]=await once(child.stdout,'data');
+  const base=String(line).trim().split(' ').at(-1);
+  assert.equal(await (await fetch(base+'/ready')).text(),'public-board-only');
+  assert.equal((await fetch(base+'/api/teacher')).status,404);
+  assert.equal((await (await fetch(base+'/api/ws')).json()).classroom,false);
+  assert.deepEqual(await readdir(dir),[])
+});
+
 for(const hosted of [false,true])test((hosted?'Railway configuration':'Local')+' · teacher sessions, modes, protected drawings, volume restart and backup',{timeout:20000},async t=>{
   const dir=await mkdtemp(join(tmpdir(),'lesson-teacher-'));
   const listener=createServer().listen(0,'127.0.0.1');
@@ -25,7 +44,7 @@ for(const hosted of [false,true])test((hosted?'Railway configuration':'Local')+'
     await rm(dir,{recursive:true,force:true})
   });
   async function start(){
-    const entry="await import('./classroom.mjs');process.once('message',()=>{process.disconnect();process.emit('SIGTERM')})";
+    const entry="await import('"+(hosted?"./railway.mjs":"./classroom.mjs")+"');process.once('message',()=>{process.disconnect();process.emit('SIGTERM')})";
     child=spawn(process.execPath,['--input-type=module','-e',entry],{
       stdio:['ignore','pipe','inherit','ipc'],
       env:{...process.env,PORT:port,LESSON_DATA:dir,TEACHER_PASSWORD:password,LESSON_DOMAIN:'',
