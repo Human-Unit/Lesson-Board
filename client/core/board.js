@@ -1676,7 +1676,6 @@ function renderPanel() {
       selectedSet.clear();
       draw();
     });
-    note('Shared drawings are saved. Anyone with this link can edit.');
   }
   if (panelMode === 'properties') {
     let s = current();
@@ -1764,7 +1763,7 @@ function remove() {
 async function invite() {
   try {
     await navigator.clipboard.writeText(location.href);
-    toast('Public board link copied · Anyone with the link can edit');
+    toast(session ? 'Lesson link copied' : 'Public board link copied · Anyone with the link can edit');
     return true;
   } catch {
     prompt('Copy this link:', location.href);

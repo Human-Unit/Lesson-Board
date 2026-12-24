@@ -198,9 +198,38 @@ export function formComposer({
   if (inputs.expressions) {
     const input = inputs.expressions,
       label = input.previousElementSibling;
+    const examples = document.createElement('div');
+    examples.className = 'plot-examples';
+    examples.setAttribute('role', 'group');
+    examples.setAttribute('aria-label', 'Add a function');
+    input.closest('label').after(examples);
+    for (const expression of ['x', 'x^2', 'sin(x)', 'cos(x)', 'sqrt(x)']) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = expression;
+      button.title = 'Add ' + expression;
+      button.onclick = () => {
+        const current = input.value.trimEnd();
+        input.value = (current ? current + '\n' : '') + expression;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        if (!mobileLayout()) {
+          input.focus();
+          input.setSelectionRange(input.value.length, input.value.length);
+        }
+      };
+      examples.append(button);
+    }
     const count = () => {
-      label.textContent =
-        'Functions · ' + input.value.split('\n').filter((s) => s.trim()).length + ' / 5 · one per line';
+      const lines = input.value
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      for (const button of examples.children)
+        button.disabled =
+          lines.length >= 5 ||
+          lines.includes(button.textContent) ||
+          input.value.trimEnd().length + button.textContent.length + 1 > input.maxLength;
+      label.textContent = 'Functions · ' + lines.length + ' / 5 · one per line';
     };
     count();
     form.addEventListener('input', count);
@@ -229,6 +258,7 @@ export function formComposer({
   form.addEventListener('input', update);
   form.addEventListener('keydown', (e) => {
     if (e.isComposing) return;
+    if (e.key === 'Enter' && e.target.closest('.plot-examples')) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();

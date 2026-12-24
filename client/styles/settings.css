@@ -654,3 +654,32 @@ body #lesson-settings-dialog #settings-tabs .settings-tab.active {
     letter-spacing: -0.02em;
   }
 }
+
+#settings-tabs .settings-tab span {
+  text-align: left;
+}
+#settings-tabs small {
+  display: block;
+  font-size: 11px;
+  font-weight: 450;
+  color: var(--ui-muted);
+  margin-top: 3px;
+}
+body #lesson-settings-dialog #settings-tabs .settings-tab.active {
+  box-shadow: inset 3px 0 var(--ui-focus);
+}
+body #lesson-settings-dialog #settings-tabs .settings-tab:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+#settings-storage {
+  white-space: pre-line;
+}
+@media (max-width: 620px), (pointer: coarse) and (max-height: 600px) {
+  #settings-tabs small {
+    display: none;
+  }
+  body #lesson-settings-dialog #settings-tabs .settings-tab.active {
+    box-shadow: inset 0 -3px var(--ui-focus);
+  }
+}

@@ -232,7 +232,11 @@ function collaborationSection(sharing, closeSettings) {
     connection,
     card('Your profile', identity, follow),
     links,
-    note('Anyone with the link can edit this board.')
+    note(
+      document.documentElement.hasAttribute('data-classroom')
+        ? 'The teacher controls editing access.'
+        : 'Anyone with the link can edit this board.'
+    )
   );
   return section;
 }

@@ -508,3 +508,25 @@ body[data-editing-note] :is(.quick-actions, #dock-handle, #tools.grouped-tools:n
 body #inkControls[data-tool='sticky'] {
   display: none !important;
 }
+
+.plot-examples {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 4px 0 8px;
+}
+.lesson-composer .plot-examples button {
+  font: 13px monospace;
+  padding: 5px 7px;
+  background: var(--ui-selected);
+  flex: 1;
+}
+.lesson-composer .plot-examples button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.lesson-composer .plot-examples button:enabled:hover {
+  background: var(--ui-action);
+  color: var(--ui-action-text);
+}

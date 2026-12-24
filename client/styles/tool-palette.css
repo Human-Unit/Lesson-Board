@@ -469,3 +469,34 @@ body:not(.performance) #tool-palette {
   outline: 2px solid var(--ui-focus);
   outline-offset: -2px;
 }
+
+.palette-tabs:not([hidden]) {
+  display: flex;
+  flex-shrink: 0;
+  gap: 3px;
+  padding: 3px;
+  margin: 8px 10px;
+  background: var(--ui-hover);
+  border-radius: 12px;
+}
+.tool-flyout .palette-tabs button {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  min-height: 36px;
+  border-radius: 10px;
+  color: var(--ui-muted);
+  padding: 4px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.tool-flyout .palette-tabs button:hover {
+  color: var(--ui-ink);
+  background: var(--ui-selected);
+}
+.tool-flyout .palette-tabs button[aria-selected='true'] {
+  background: var(--ui-action);
+  color: var(--ui-action-text);
+  font-weight: 650;
+}

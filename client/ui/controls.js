@@ -1,3 +1,4 @@
+import { navigateTabs, selectTab } from './tabs.js';
 // Personal canvas controls and board settings.
 import { make, settingsIcon, card, controlsSection, collaborationSection } from './settings-sections.js';
 import {
@@ -170,11 +171,17 @@ export function installControls(sharing) {
     },
     { capture: true, passive: false }
   );
+  const scrollPositions = new Map();
+  const sheet = matchMedia('(max-width: 620px), (pointer: coarse) and (max-height: 600px)');
+  function orient(nav) {
+    nav?.setAttribute('aria-orientation', sheet.matches ? 'horizontal' : 'vertical');
+  }
+  sheet.addEventListener('change', () => orient($('settings-tabs')));
   const tabs = [
-    ['appearance', 'Appearance', 'eye'],
-    ['controls', 'Controls', 'mouse-pointer-2'],
-    ['collaboration', 'Collaboration', 'users'],
-    ['advanced', 'Advanced', 'layers']
+    ['appearance', 'Appearance', 'eye', 'Canvas & theme'],
+    ['controls', 'Controls', 'mouse-pointer-2', 'Input & shortcuts'],
+    ['collaboration', 'Collaboration', 'users', 'People & sync'],
+    ['advanced', 'Advanced', 'layers', 'Files & storage']
   ];
   const origin = document.createComment('lesson-settings-panel-home');
   panel.before(origin);
@@ -215,6 +222,7 @@ export function installControls(sharing) {
     (event) => {
       if (!dialog.open) return;
       event.stopImmediatePropagation();
+      if (event.target.matches('.settings-tab')) navigateTabs(event, $('settings-tabs'));
       if (event.key === 'Enter' && !event.isComposing && event.target.matches('.identity-row input'))
         event.target.blur();
       if (event.key === 'Escape' && !(event.target instanceof HTMLSelectElement)) {
@@ -241,12 +249,18 @@ export function installControls(sharing) {
       restorePanel();
       return;
     }
-    panel.querySelector('.settings-close')?.focus({ preventScroll: true });
+    panel.querySelector('.settings-tab.active')?.focus({ preventScroll: true });
   }
 
   function updateNetwork() {
     const el = $('settings-connection');
-    if (!el || panel.hidden || activeTab !== 'collaboration') return;
+    if (!el || panel.hidden) return;
+    const storage = $('settings-storage');
+    if (storage && activeTab === 'advanced') {
+      const message = $('status').textContent + '\nDownload an editable backup to keep a copy.';
+      if (storage.textContent !== message) storage.textContent = message;
+    }
+    if (activeTab !== 'collaboration') return;
     const connected = !!network?.connected;
     const write = (node, value) => {
       if (node.textContent !== value) node.textContent = value;
@@ -274,16 +288,17 @@ export function installControls(sharing) {
   function setTab(tab) {
     const content = $('settings-content');
     const changed = activeTab !== tab;
+    if (changed) scrollPositions.set(activeTab, content.scrollTop);
     activeTab = tab;
     panel.dataset.settingsTab = tab;
     for (const button of panel.querySelectorAll('#settings-tabs button')) {
       const selected = button.dataset.tab === tab;
-      button.setAttribute('aria-pressed', String(selected));
+      selectTab(button, selected);
       button.classList.toggle('active', selected);
     }
     for (const section of content.children) section.hidden = section.dataset.settingsGroup !== tab;
     if (changed) {
-      content.scrollTop = 0;
+      content.scrollTop = scrollPositions.get(tab) || 0;
       try {
         localStorage.setItem('lesson-settings-tab', tab);
       } catch {}
@@ -295,12 +310,20 @@ export function installControls(sharing) {
     const nav = make('nav', 'settings-tabs');
     nav.id = 'settings-tabs';
     nav.setAttribute('aria-label', 'Settings categories');
-    for (const [id, label, icon] of tabs) {
+    nav.setAttribute('role', 'tablist');
+    orient(nav);
+    for (const [id, label, icon, description] of tabs) {
       const tab = make('button', 'settings-tab');
       tab.type = 'button';
       tab.dataset.tab = id;
+      tab.id = 'tab-' + id;
+      tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-controls', 'settings-' + id);
-      tab.append(settingsIcon(icon), make('span', null, label));
+      const text = make('span', null, label);
+      const hint = make('small', null, description);
+      hint.setAttribute('aria-hidden', 'true');
+      text.append(hint);
+      tab.append(settingsIcon(icon), text);
       tab.onclick = () => setTab(id);
       nav.append(tab);
     }
@@ -386,9 +409,9 @@ export function installControls(sharing) {
     );
     const clear = find('Clear board');
     clear.dataset.danger = 'true';
-    advanced.append(
-      card('Board data', find('Shared drawings are saved. Anyone with this link can edit.'), clear)
-    );
+    const storage = make('p', 'settings-note');
+    storage.id = 'settings-storage';
+    advanced.append(card('Board data', storage, clear));
 
     const content = make('div', 'settings-content');
     content.id = 'settings-content';
@@ -399,6 +422,8 @@ export function installControls(sharing) {
       const wrapper = make('section', 'settings-view');
       wrapper.dataset.settingsGroup = id;
       wrapper.id = 'settings-' + id;
+      wrapper.setAttribute('role', 'tabpanel');
+      wrapper.setAttribute('aria-labelledby', 'tab-' + id);
       wrapper.append(section);
       content.append(wrapper);
     }

@@ -1,3 +1,4 @@
+import { navigateTabs, selectTab } from '../ui/tabs.js';
 import { groups, searchTools, groupForTool } from './tool-catalog.js';
 import { mobileLayout } from '../ui/touch-controls.js';
 import { toolPreferences } from './tool-preferences.js';
@@ -75,7 +76,31 @@ export function installToolPalette(nav, run, { frames = () => [], isRecognition 
   searchWrap.append(glyph('search'), input);
   fly.append(searchWrap);
   const list = make('div', 'palette-results');
-  fly.append(list);
+  let filter = 'all';
+  const filters = make('div', 'palette-tabs');
+  filters.setAttribute('role', 'tablist');
+  filters.setAttribute('aria-label', 'Tool collections');
+  list.id = 'palette-items';
+  for (const [id, label] of [
+    ['all', 'All tools'],
+    ['favorites', 'Pinned'],
+    ['history', 'Recent']
+  ]) {
+    const tab = make('button', null, label);
+    tab.type = 'button';
+    tab.id = 'palette-' + id;
+    tab.dataset.filter = id;
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', list.id);
+    tab.onclick = () => {
+      if (filter === id) return;
+      filter = id;
+      render();
+    };
+    filters.append(tab);
+  }
+  filters.onkeydown = (e) => navigateTabs(e, filters);
+  fly.append(filters, list);
   const directory = make('div', 'phone-directory'),
     back = make('button', 'phone-back', '‹  All tools');
   back.type = 'button';
@@ -417,7 +442,16 @@ export function installToolPalette(nav, run, { frames = () => [], isRecognition 
   function render() {
     list.replaceChildren();
     list.scrollTop = 0;
-    const home = group === 'all' && !input.value.trim();
+    filters.hidden = group !== 'all';
+    for (const tab of filters.children) selectTab(tab, tab.dataset.filter === filter);
+    if (filters.hidden) {
+      list.removeAttribute('role');
+      list.removeAttribute('aria-labelledby');
+    } else {
+      list.setAttribute('role', 'tabpanel');
+      list.setAttribute('aria-labelledby', 'palette-' + filter);
+    }
+    const home = group === 'all' && filter === 'all' && !input.value.trim();
     if (home) list.append(directory);
     back.hidden = group === 'all';
     rows = [];
@@ -425,23 +459,13 @@ export function installToolPalette(nav, run, { frames = () => [], isRecognition 
       all = catalog(),
       matches = searchTools(q, q || group === 'all' ? all : all.filter((g) => g.id === group));
     searchWrap.hidden = group !== 'all' && all.find((g) => g.id === group)?.items.length < 7;
-    if (!q && group === 'all') {
-      const top = [];
-      for (const [items, heading] of [
-        [prefs.favorites, 'Favorites'],
-        [prefs.history, 'Recent']
-      ]) {
-        for (const id of items) {
-          const i = matches.findIndex((t) => t.id === id);
-          if (i >= 0) top.push({ ...matches.splice(i, 1)[0], groupLabel: heading });
-        }
-      }
-      if (mobileLayout()) matches.length = 0;
-      matches.unshift(...top);
-    }
+    if (filter !== 'all') {
+      const ordered = prefs[filter].map((id) => matches.find((t) => t.id === id)).filter(Boolean);
+      matches.splice(0, matches.length, ...ordered);
+    } else if (home && mobileLayout()) matches.length = 0;
     let previous = null;
     for (const t of matches) {
-      if ((group === 'all' || q) && previous !== t.groupLabel) {
+      if (filter === 'all' && (group === 'all' || q) && previous !== t.groupLabel) {
         const label = make('div', 'palette-group-label', t.groupLabel);
         list.append(label);
         previous = t.groupLabel;
@@ -477,7 +501,9 @@ export function installToolPalette(nav, run, { frames = () => [], isRecognition 
           syncButtons();
           render();
           const row = rows.find((r) => r.t.id === t.id);
-          (row?.el.nextElementSibling || close).focus({ preventScroll: true });
+          (row?.el.nextElementSibling || filters.querySelector('[aria-selected=true]') || close).focus({
+            preventScroll: true
+          });
           list.scrollTop = y;
         };
         wrap.append(pin);
@@ -485,7 +511,17 @@ export function installToolPalette(nav, run, { frames = () => [], isRecognition 
       list.append(wrap);
     }
     if (!rows.length && !(home && mobileLayout()))
-      list.append(make('p', 'palette-empty', 'No tools found. Try another search.'));
+      list.append(
+        make(
+          'p',
+          'palette-empty',
+          !q && filter === 'favorites'
+            ? 'Use the pin beside a tool to keep it here.'
+            : !q && filter === 'history'
+              ? 'Your last four tools will appear here.'
+              : 'No matching tools. Try another search.'
+        )
+      );
     setIndex(0);
     position();
   }
@@ -496,6 +532,7 @@ export function installToolPalette(nav, run, { frames = () => [], isRecognition 
     }
     tip.hidden = true;
     group = id;
+    filter = 'all';
     anchor = from || searchButton;
     fly.hidden = false;
     document.body.dataset.toolPalette = 'open';
@@ -513,7 +550,8 @@ export function installToolPalette(nav, run, { frames = () => [], isRecognition 
     if (e.isComposing) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      setIndex(index + (e.key === 'ArrowDown' ? 1 : -1), true);
+      const down = e.key === 'ArrowDown';
+      setIndex(filters.contains(e.target) ? (down ? 0 : -1) : index + (down ? 1 : -1), true);
     } else if (e.key === 'Enter' && e.target === input) {
       e.preventDefault();
       activate(rows[index]?.t);

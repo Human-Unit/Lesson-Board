@@ -1,4 +1,4 @@
-const cache = 'lesson-board-v34-modules-1';
+const cache = 'lesson-board-v34-modules-2';
 const assets = [
   '/',
   '/client/classroom/board-library.js',
@@ -54,6 +54,7 @@ const assets = [
   '/client/ui/camera-controls.js',
   '/client/ui/composer.js',
   '/client/ui/controls.js',
+  '/client/ui/tabs.js',
   '/client/ui/design-model.js',
   '/client/ui/dock-visibility.js',
   '/client/ui/icons.js',

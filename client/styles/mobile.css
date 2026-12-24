@@ -550,6 +550,9 @@ body.dark .context-toolbar .swatch[data-color='#303047'] {
     overflow: auto;
     touch-action: pan-y;
   }
+  .lesson-composer:has(.plot-examples) {
+    max-height: min(80dvh, calc(var(--visual-height) - 18px));
+  }
   .mobile-keyboard .lesson-composer,
   .mobile-keyboard #editor.lesson-composer {
     top: calc(var(--visual-top) + 6px) !important;
@@ -580,6 +583,15 @@ body.dark .context-toolbar .swatch[data-color='#303047'] {
   .composer-preview,
   #editor #preview {
     max-height: 145px;
+  }
+  .lesson-composer:has(.plot-examples) .composer-preview {
+    max-height: none;
+  }
+  .lesson-composer:has(.plot-examples) .composer-preview svg {
+    max-height: clamp(100px, calc(80dvh - 415px), 190px);
+  }
+  .mobile-keyboard .lesson-composer:has(.plot-examples) .composer-preview svg {
+    max-height: 62px;
   }
   .composer-hint {
     display: none;
